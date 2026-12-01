@@ -99,6 +99,11 @@ def main():
     ap.add_argument("--workers", type=int, default=4, help="runs in parallel (each run is sequential inside)")
     a = ap.parse_args()
     global EFFORT, OUT, STOP_AT, LOG
+    if a.reasoning == "default" and a.max_tokens == 200:
+        # Old reasoning setting from run_full_grid.py before Dec 1 fix: it cut off ~47% of replies. Jobs already
+        # running with the old stage list pick this up when the stage starts, so they need no restart.
+        print("note: --reasoning default --max-tokens 200 cut off ~47% of replies; using --reasoning low --max-tokens 600")
+        a.reasoning, a.max_tokens = "low", 600
     STOP_AT = a.stop_at
     if a.log:
         LOG = RES / a.log
