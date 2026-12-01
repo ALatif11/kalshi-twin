@@ -1,2 +1,2 @@
 liquidity,reasoning_effort,pop_scale,n_seeds,rmse,rmse_sd,n_matched,brier_twin,brier_real,trade_hour_frac
-thin (67F+),none,1.0,6,1.595,1.3755,10,0.0021,0.0001,0.1448
+thin (67F+),none,1.0,7,1.67,1.2713,10,0.002,0.0001,0.1354

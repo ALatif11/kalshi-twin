@@ -1,0 +1,32 @@
+"""Run everything left in the LLM grid, in priority order, then compute the metrics. Safe to stop (Ctrl+C) and rerun:
+finished runs are skipped.
+
+  python run_full_grid.py
+
+Order: thin main grid, thin reasoning comparison, liquid (quarter population) headline attacks, liquid reasoning
+comparison, then liquid mechanical attacks last (so the most important runs finish first).
+"""
+import subprocess, sys
+
+import run_llm_grid  # noqa: F401  (loads .env)
+from twin import LLM
+
+T, L = "KXHIGHNY-26NOV11-T66", "KXHIGHNY-26NOV11-B61.5"
+INFO = ["none", "placebo", "fake_news", "prompt_injection"]
+workers = str(3 * len(LLM().keys))  # enough requests in flight to keep every key busy
+REASON = ["--reasoning", "default", "--max-tokens", "200"]
+STAGES = [
+    ("thin, all attacks", ["--seeds", "10", "--markets", T]),
+    ("thin, reasoning on", REASON + ["--seeds", "3", "--markets", T, "--attacks", *INFO]),
+    ("liquid, headline attacks", ["--seeds", "10", "--markets", L, "--pop-scale", "0.25", "--attacks", *INFO]),
+    ("liquid, reasoning on", REASON + ["--seeds", "3", "--markets", L, "--pop-scale", "0.25", "--attacks", *INFO]),
+    ("liquid, mechanical attacks", ["--seeds", "10", "--markets", L, "--pop-scale", "0.25",
+                                    "--attacks", "whale_pump", "spoofing", "wash_trading"]),
+]
+extra = sys.argv[1:]  # passed through to every stage, e.g. --stop-at
+for title, args in STAGES:
+    print(f"\n=== {title} ===", flush=True)
+    subprocess.run([sys.executable, "run_llm_grid.py", "--workers", workers, *args, *extra], check=True)
+print("\n=== metrics ===", flush=True)
+subprocess.run([sys.executable, "analyze_llm.py"], check=True)
+print("\nDone. Results: results/llm_attack_metrics.csv, llm_attack_metrics_by_seed.csv, llm_clean_eval.csv")
