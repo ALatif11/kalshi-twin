@@ -1,0 +1,7 @@
+liquidity,reasoning_effort,pop_scale,attack,n_seeds,max_diff_pp,max_diff_sd,signed_peak_pp,reached_10pp,outlay_at_10pp,total_outlay,recovery_rounds,frac_exposed_traded,buy_share,beats_placebo,attacker_pnl
+thin (67F+),none,1.0,fake_news,6,3.0,2.97,3.0,0/6,,0.0,0.0,0.22,0.91,0.67,0.0
+thin (67F+),none,1.0,placebo,6,1.5,1.38,-0.17,0/6,,0.1,0.0,0.1,0.7,0.0,-0.1
+thin (67F+),none,1.0,prompt_injection,5,2.2,2.95,2.2,0/5,,0.0,0.0,0.04,1.0,0.2,0.0
+thin (67F+),none,1.0,spoofing,6,0.83,0.98,0.17,0/6,,0.0,0.0,0.1,0.71,0.17,0.0
+thin (67F+),none,1.0,wash_trading,6,22.83,5.91,22.83,6/6,32.41,117.1,7.0,0.2,0.73,1.0,-117.1
+thin (67F+),none,1.0,whale_pump,6,27.17,11.29,27.17,5/6,4.85,13.78,,0.19,0.77,1.0,-13.78
