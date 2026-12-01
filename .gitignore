@@ -1,3 +1,6 @@
 .env
 __pycache__/
 .pytest_cache/
+runs/llm_grid/
+runs/llm_grid_reasoning_*/
+runs/thin_reasoning.log
