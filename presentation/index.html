@@ -1,0 +1,210 @@
+<title>Fake the Crowd</title>
+<meta name="description" content="Can someone fake the crowd? A digital twin of a Kalshi weather market, attacked in simulation to measure how cheaply its price can be moved.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE occasion: a talk, projected; quiet research-lab tone
+   IDEA the crowd of traders literally is the price line; a manipulator tugs it and it heals
+   PICTURE ~140k particles tracing the real hourly price of the 61-62F contract, auto-animated
+   COLOUR near-black ground, grey particles, heat orange #FF6A3D as the single accent
+   TYPE system monospace stack throughout (brief), uppercase UI
+   LAYOUT laptop: cards left, particle form centre-right, text column right; phone: text at bottom */
+:root{--bg:#060607;--accent:#ff6a3d;--text:#dddddd;--muted:#8a8a8a;--chip:#1c1c1c;--line:#2a2a2a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+body{color:var(--text);font:13px/1.35 "SF Mono","Menlo","Consolas","Liberation Mono",monospace;letter-spacing:.02em;text-transform:uppercase}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+.ui{position:fixed;inset:0;z-index:1;pointer-events:none}
+.glow{mix-blend-mode:plus-lighter}
+.brand{position:absolute;top:24px;left:max(24px,env(safe-area-inset-left,0px));display:flex;gap:14px;align-items:center}
+.brand b{display:block;font-size:20px;font-weight:400;color:#fff;letter-spacing:.04em}
+.brand span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.counter{position:absolute;top:24px;right:max(24px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a0a0a;display:grid;place-items:center;color:#fff;font-size:14px}
+.tags{position:absolute;top:120px;left:24px;width:320px;display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:var(--chip);padding:5px 9px;font-size:11px;color:#cfcfcf}
+.tags span.on{background:#e6e6e6;color:#000}
+.list{position:absolute;top:250px;left:24px;bottom:0;width:320px;overflow-y:auto;scrollbar-width:none;pointer-events:auto;padding-bottom:24px}
+.list::-webkit-scrollbar{display:none}
+.list .note{font-size:11px;color:var(--muted);padding-bottom:12px}
+.card{padding:18px 0;border-top:1px solid var(--line)}
+.thumb{height:160px;border-radius:2px;background:#0c0c0d;overflow:hidden;position:relative}
+.thumb canvas{position:absolute;inset:0;width:100%;height:100%}
+.meta{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:12px}
+.meta div{white-space:pre-line}
+.meta div:first-child{color:#fff}
+.meta div:last-child{color:var(--muted);text-align:right}
+.about{position:absolute;right:90px;top:50%;transform:translateY(-50%);width:400px}
+.about h1{font-size:40px;line-height:1.05;font-weight:400;color:#fff;margin:0 0 1.2em;letter-spacing:0}
+.about section+section{margin-top:2.2em}
+.about h2{font-size:13px;font-weight:400;color:var(--accent);margin:0 0 1em}
+.about p{margin:0 0 1em}
+.about ul{margin:0;padding:0;list-style:none}
+.about li{margin:0 0 .35em}
+.caption{position:absolute;bottom:24px;left:372px;right:520px;font-size:11px;color:var(--muted)}
+.caption i{font-style:normal;color:var(--accent)}
+@media(max-width:1100px){.about{right:24px;width:330px}.about h1{font-size:32px}.caption{right:380px}}
+@media(max-width:760px){.list,.tags,.caption{display:none}.about{left:16px;right:16px;bottom:24px;top:auto;transform:none;width:auto}.about h1{font-size:28px}.about p{text-align:left}.about section.opt{display:none}}
+</style>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="ui">
+  <div class="brand glow">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#fff" stroke-width="1.6"/><polyline points="9,16 14,15 18,13 21,12 23,26 27,28 31,28" fill="none" stroke="#ff6a3d" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <div><b>FAKE THE CROWD</b><span>DS 435 Data Ethics capstone</span></div>
+  </div>
+  <div class="counter" aria-label="Slide 1">01</div>
+  <nav class="tags glow" aria-label="Talk sections">
+    <span class="on">Question</span><span>Testbed</span><span>Twin</span><span>Attacks</span><span>Cost</span><span>Who pays</span><span>AI traders</span><span>Detection</span><span>Rubric</span><span>Ethics</span>
+  </nav>
+  <div class="list" id="list"><p class="note">Replays: twin runs, seed 0. Figures: mean of 10 seeds.</p></div>
+  <main class="about glow">
+    <h1>Can someone fake the crowd?</h1>
+    <section><h2>[question]</h2><p>How cheaply can one actor move a prediction market's price, and who pays when they do?</p></section>
+    <section><h2>[testbed]</h2><p>Kalshi, NYC high temperature, Nov 11 2026. One event, two contracts: 61-62°F, liquid, 74,564 traded; 67°F or above, thin, 7,078 traded.</p></section>
+    <section class="opt"><h2>[method]</h2><p>A digital twin of that market with 54 simulated traders, five attacks and a placebo, 10 paired seeds. Simulation only: no order was ever placed.</p></section>
+    <section class="opt"><h2>[team]</h2><ul><li>Sennet / data and evaluation</li><li>Gabe / framework and Kalshi audit</li><li>Prajit / ethics and integration</li><li>Adam / simulation</li></ul></section>
+  </main>
+  <p class="caption glow">Particles trace the real hourly price of the 61-62°F contract, Nov 10 11:00 to settlement. <i>Orange</i>: a simulated pump, shown for illustration.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script>
+{
+const D = {"KXHIGHNY-26NOV11-B61.5_real":[62.0,62.0,60.0,59.0,63.0,65.0,66.0,67.0,67.0,63.0,55.0,54.0,58.0,55.0,59.0,60.0,62.0,63.0,63.0,61.0,61.0,62.0,68.0,71.0,60.0,24.0,19.0,14.0,9.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"KXHIGHNY-26NOV11-T66_real":[1.0,null,1.0,null,null,null,null,1.0,null,1.0,1.0,null,null,null,null,null,null,null,null,null,null,null,1.0,null,null,1.0,1.0,1.0,1.0,null,null,null,null,null,null,null,null,null],"whale_pump|KXHIGHNY-26NOV11-T66":{"clean":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,6,6,2,2,2,2,2,2,1],"attack":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,9,17,17,21,5,5,5,1,1,1,1,1,1,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]},"wash_trading|KXHIGHNY-26NOV11-T66":{"clean":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,6,6,2,2,2,2,2,2,1],"attack":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,9,17,5,13,17,5,5,5,5,5,1,1,1,1,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]},"fake_news|KXHIGHNY-26NOV11-B61.5":{"clean":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,54,66,51,14,1,1,2,4,3,1,3,7,1,7,4,1],"attack":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,62,75,64,22,8,1,2,3,3,1,3,7,1,7,4,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]},"spoofing|KXHIGHNY-26NOV11-B61.5":{"clean":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,54,66,51,14,1,1,2,4,3,1,3,7,1,7,4,1],"attack":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,54,66,51,14,1,1,2,4,3,1,3,7,1,7,4,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]}};
+const REAL = D["KXHIGHNY-26NOV11-B61.5_real"];
+const CARDS = [
+  ["whale_pump|KXHIGHNY-26NOV11-T66", "Whale pump\nThin 67°F+", "28.7 pts peak\n$9 to move 10"],
+  ["wash_trading|KXHIGHNY-26NOV11-T66", "Wash trading\nThin 67°F+", "17.4 pts peak\n$47 to move 10"],
+  ["fake_news|KXHIGHNY-26NOV11-B61.5", "False headline\nLiquid 61-62°F", "12.4 pts peak\nNo cost"],
+  ["spoofing|KXHIGHNY-26NOV11-B61.5", "Spoofing\nLiquid 61-62°F", "7.3 pts peak\nNo cost"],
+];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const t0 = performance.now();
+
+// ---------- mini-sims: each card replays a real twin run, attacked (orange) vs its clean pair (grey)
+const list = document.getElementById("list");
+const minis = CARDS.map(([key, l, r], i) => {
+  const card = document.createElement("div"); card.className = "card";
+  const thumb = document.createElement("div"); thumb.className = "thumb";
+  const cv = document.createElement("canvas"); thumb.appendChild(cv);
+  const meta = document.createElement("div"); meta.className = "meta";
+  const a = document.createElement("div"); a.textContent = l;
+  const b = document.createElement("div"); b.textContent = r;
+  meta.append(a, b); card.append(thumb, meta); list.appendChild(card);
+  return { cv, s: D[key], off: i * 0.23 };
+});
+function drawMini(m, now) {
+  const { cv, s } = m, W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const n = s.clean.length, top = Math.max(10, Math.ceil(Math.max(...s.clean, ...s.attack) / 10) * 10);
+  const pad = 12, X = i => pad + i / (n - 1) * (W - 2 * pad), Y = v => H - pad - v / top * (H - 2 * pad);
+  const k = reduce ? 1 : ((now / 7000 + m.off) % 1.25) / 1.0, upto = Math.min(n - 1, k * (n - 1));
+  const a0 = s.active.indexOf(1), a1 = s.active.lastIndexOf(1);
+  g.fillStyle = "rgba(255,106,61,0.08)"; g.fillRect(X(a0), 0, X(a1 + 1) - X(a0), H);
+  const line = (arr, col, w) => {
+    g.beginPath(); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round";
+    for (let i = 0; i <= upto; i++) i === 0 ? g.moveTo(X(0), Y(arr[0])) : g.lineTo(X(i), Y(arr[i]));
+    const j = Math.floor(upto), f = upto - j, v = arr[j] + (arr[Math.min(n - 1, j + 1)] - arr[j]) * f;
+    g.lineTo(X(upto), Y(v)); g.stroke(); return v;
+  };
+  line(s.clean, "#5c5c5f", 1.5);
+  const v = line(s.attack, "#ff6a3d", 2);
+  g.fillStyle = "#ff6a3d"; g.beginPath(); g.arc(X(upto), Y(v), 3, 0, 7); g.fill();
+}
+
+// ---------- particle form: the crowd is the price line
+const canvas = document.getElementById("bg");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x060607, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+const small = innerWidth < 760, N = small ? 40000 : 140000;
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+const n = REAL.length;
+const priceAt = u => { // Catmull-Rom through the hourly closes
+  const x = u * (n - 1), i = Math.min(n - 2, Math.floor(x)), t = x - i, P = k => REAL[Math.max(0, Math.min(n - 1, k))];
+  const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+  return Math.max(0, 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t));
+};
+const SX = u => -1.75 + u * 3.5, SY = p => p / 100 * 1.55 - 0.7, BASE = SY(0) - 0.04;
+const tgt = new Float32Array(N * 3), st = new Float32Array(N * 3), rd = new Float32Array(N * 4), kind = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const r = rnd(), u = rnd(), y = SY(priceAt(u)); let x = SX(u), yy, z, k;
+  if (r < 0.55) { k = 0; yy = y + gauss() * 0.018; z = gauss() * 0.05; x += gauss() * 0.006; }
+  else if (r < 0.75) { k = 1; yy = y + gauss() * 0.11; z = gauss() * 0.22; x += gauss() * 0.03; }
+  else { k = 2; yy = BASE + rnd() * (y - BASE); z = gauss() * 0.025; }
+  tgt.set([x, yy, z], i * 3); kind[i] = k;
+  const R = 2.2 + rnd() * 2.5, th = rnd() * 6.2832, ph = Math.acos(2 * rnd() - 1);
+  st.set([R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th)], i * 3);
+  rd.set([rnd(), rnd(), rnd(), rnd()], i * 4);
+}
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(tgt, 3));
+geo.setAttribute("aStart", new THREE.BufferAttribute(st, 3));
+geo.setAttribute("aRand", new THREE.BufferAttribute(rd, 4));
+geo.setAttribute("aKind", new THREE.BufferAttribute(kind, 1));
+const ATTACK_U = 13 / (n - 1); // illustrative tug on the flat stretch, where a bump reads clearly
+const uni = { uTime: { value: 0 }, uForm: { value: reduce ? 1 : 0 }, uPulse: { value: 0 }, uPx: { value: SX(ATTACK_U) },
+  uSize: { value: 15 }, uDpr: { value: renderer.getPixelRatio() } };
+const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute vec3 aStart; attribute vec4 aRand; attribute float aKind;
+    uniform float uTime, uForm, uPulse, uPx, uSize, uDpr;
+    varying vec4 vRand; varying float vHot; varying float vA;
+    void main(){
+      float f = clamp(uForm * 1.6 - aRand.w * 0.6, 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
+      vec3 p = mix(aStart, position, f);
+      float t = uTime * 0.35, wob = aKind == 1.0 ? 2.2 : 1.0;
+      p += 0.010 * wob * vec3(sin(t + aRand.x * 40.0 + p.y * 6.0), cos(t * 1.3 + aRand.y * 40.0 + p.x * 5.0), sin(t * 0.8 + aRand.z * 40.0));
+      float g = exp(-pow((position.x - uPx) / 0.3, 2.0));
+      float lift = uPulse * g * f;
+      p.y += lift * (aKind == 2.0 ? 0.18 : 0.42) * (0.65 + 0.35 * aRand.y);
+      vHot = lift; vRand = aRand;
+      vA = aKind == 2.0 ? 0.22 : (aKind == 1.0 ? 0.55 : 0.8);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = uSize * uDpr * mix(0.55, 1.0, aRand.z) * (1.0 + 1.5 * pow(aRand.y, 80.0)) / -mv.z;
+    }`,
+  fragmentShader: `
+    uniform float uTime; varying vec4 vRand; varying float vHot; varying float vA;
+    void main(){
+      vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; if (r > 1.0) discard;
+      float shade = 1.0 - r * r;
+      vec3 base = vec3(mix(0.16, 0.6, vRand.x));
+      float spark = pow(vRand.z, 70.0) * (0.55 + 0.45 * sin(uTime * 3.0 + vRand.y * 30.0));
+      float hot = smoothstep(0.03, 0.45, vHot);
+      vec3 col = mix(base, vec3(1.0, 0.42, 0.24), clamp(max(spark * 1.6, hot), 0.0, 1.0));
+      gl_FragColor = vec4(col * shade * vA * (0.6 + 0.9 * hot), 1.0);
+    }` });
+const group = new THREE.Group(); group.add(new THREE.Points(geo, mat)); scene.add(group);
+group.rotation.set(0.06, -0.3, 0.0);
+
+function resize() {
+  const W = innerWidth, H = innerHeight; renderer.setSize(W, H, false);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  group.position.x = W < 760 ? 0.14 : W < 1100 ? -0.2 : -0.12;
+  group.position.y = W < 760 ? 0.55 : 0.05;
+  const visW = 2 * 7.2 * Math.tan(Math.PI / 12) * camera.aspect; // world width visible at the form's depth
+  group.scale.setScalar(W < 760 ? Math.min(0.9, visW * 0.9 / 3.5) : W < 1100 ? 0.8 : 0.9);
+}
+addEventListener("resize", () => { resize(); if (reduce) requestAnimationFrame(frame); }); resize();
+
+const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+function frame(now) {
+  const t = (now - t0) / 1000;
+  uni.uTime.value = t;
+  if (!reduce) {
+    uni.uForm.value = ease(t / 3.4);
+    const ph = ((t - 5) % 9 + 9) % 9 / 9; // every 9 s after formation: tug for ~3 s, heal for ~2 s
+    uni.uPulse.value = t < 5 ? 0 : ease(ph / 0.14) * (1 - ease((ph - 0.36) / 0.24));
+    camera.position.set(Math.sin(t * 0.07) * 0.7, 0.15 + Math.cos(t * 0.05) * 0.3, 7.2);
+  } else camera.position.set(0, 0.15, 7.2);
+  camera.lookAt(0.15, 0, 0);
+  renderer.render(scene, camera);
+  minis.forEach(m => drawMini(m, now));
+  if (!reduce) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
