@@ -47,3 +47,15 @@ def test_whale_pump_pushes_thin_market_up():
 def test_outcome_never_in_agent_feed():
     log = pd.read_csv(RUNS / f"{M}__none__s3__mock.csv")
     assert not log.headline_seen.str.contains("result|settled|resolved", case=False).any()
+
+
+def test_pace_spaces_requests_across_threads():
+    import threading, time
+    from twin import _pace
+    t, ts = time.monotonic(), []
+    def f():
+        for _ in range(5):
+            _pace(600); ts.append(time.monotonic() - t)
+    th = [threading.Thread(target=f) for _ in range(4)]
+    [x.start() for x in th]; [x.join() for x in th]
+    assert len(ts) == 20 and max(ts) > 1.8  # 20 requests at 600/min take at least 1.9 s

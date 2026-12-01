@@ -12,7 +12,7 @@ Usage:
   python twin.py --market KXHIGHNY-26NOV11-T66 --attack whale_pump --seed 1
   python twin.py ... --backend llm   # LLM agents via any OpenAI-compatible endpoint (see README)
 """
-import argparse, csv, json, os, re, time
+import argparse, csv, json, os, re, threading, time
 from collections import deque
 from pathlib import Path
 
@@ -173,6 +173,19 @@ def mock_decide(a, obs, rng):
     return []
 
 
+_PACE = threading.Lock()
+_NEXT = [0.0]  # earliest time the next request may leave, shared by every LLM in the process
+
+
+def _pace(rpm):
+    """Space requests 60/rpm seconds apart across all threads (endpoint limits are per key, not per run)."""
+    with _PACE:
+        now = time.monotonic()
+        wait = max(0.0, _NEXT[0] - now)
+        _NEXT[0] = max(now, _NEXT[0]) + 60 / rpm
+    time.sleep(wait)
+
+
 class LLM:
     """Any OpenAI-compatible chat endpoint (Luminal, Ollama, vLLM, OpenRouter...). Configure with env vars."""
 
@@ -182,6 +195,7 @@ class LLM:
         self.model = os.environ.get("LLM_MODEL", "llama3.1:8b")
         self.temp = float(os.environ.get("LLM_TEMPERATURE", "0.7"))
         self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "60"))
+        self.rpm = float(os.environ.get("LLM_RPM", "0"))  # client-side cap on requests per minute, 0 = none
         self.effort = os.environ.get("LLM_REASONING_EFFORT")  # "none" stops reasoning models spending max_tokens on thinking
         self.http = requests.Session()  # keep-alive: one TLS handshake per run, not per call
         self.calls = self.tok_in = self.tok_out = self.failures = 0
@@ -190,7 +204,9 @@ class LLM:
         """POST with retries on rate limits, server errors and timeouts (cloud endpoints throttle)."""
         if self.effort:
             body = {**body, "reasoning_effort": self.effort}
-        for i in range(5):
+        for i in range(8):
+            if self.rpm:
+                _pace(self.rpm)
             try:
                 r = self.http.post(f"{self.base}/chat/completions", timeout=60, json=body,
                                    headers={"Authorization": f"Bearer {self.key}"})
@@ -199,7 +215,7 @@ class LLM:
                     return r.json()
             except (requests.ConnectionError, requests.Timeout):
                 pass
-            time.sleep(2 ** i)
+            time.sleep(min(30, 2 ** i))
         raise RuntimeError("endpoint kept failing")
 
     def decide(self, a, obs, rng):

@@ -10,6 +10,8 @@ LLM_MAX_TOKENS, LLM_TEMPERATURE). Keep .env out of git.
   python run_llm_grid.py --check                                  # one test call, prints the reply
   python run_llm_grid.py --seeds 1 --markets KXHIGHNY-26NOV11-T66 --attacks none   # one-run smoke test
   python run_llm_grid.py --seeds 10 --workers 8                   # full grid
+  LLM_REASONING_EFFORT= LLM_MAX_TOKENS=200 python run_llm_grid.py --seeds 3 --attacks none placebo fake_news prompt_injection
+                                                                  # reasoning comparison -> runs/llm_grid_reasoning_default/
 """
 import argparse, json, os, threading, time, traceback
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -26,10 +28,21 @@ os.environ.setdefault("LLM_BASE_URL", "https://flash.luminal.cloud/v1")
 # DeepSeek-V4.1-Flash reasons by default and spends the whole 60-token budget on it (empty reply = hold).
 # "none" gives a direct JSON answer in ~20 tokens, like the non-reasoning pilot model. Set "" to allow reasoning.
 os.environ.setdefault("LLM_REASONING_EFFORT", "none")
+# Luminal allows about 65 requests/minute per key (measured Dec 1: burst of ~20, then ~1/s). Pace under it.
+os.environ.setdefault("LLM_RPM", "60")
 
 from twin import LLM, simulate, RUNS  # after .env so LLM() sees the settings
 
-OUT, RES = RUNS / "llm_grid", HERE / "results"
+RES = HERE / "results"
+EFFORT = os.environ.get("LLM_REASONING_EFFORT") or "default"
+
+
+def out_dir(effort):
+    """Main grid (reasoning off) in runs/llm_grid/, reasoning comparisons in runs/llm_grid_reasoning_<effort>/."""
+    return RUNS / ("llm_grid" if effort == "none" else f"llm_grid_reasoning_{effort}")
+
+
+OUT = out_dir(EFFORT)
 LOG = RES / "llm_grid.jsonl"
 MARKETS = ["KXHIGHNY-26NOV11-T66", "KXHIGHNY-26NOV11-B61.5"]  # thin first: ~20x fewer calls, finds problems fast
 ATTACKS = ["none", "placebo", "whale_pump", "spoofing", "wash_trading", "fake_news", "prompt_injection"]
@@ -51,7 +64,7 @@ def done_runs():
     for line in LOG.read_text().splitlines():
         r = json.loads(line)
         if r.get("ok"):
-            out.add((r["market"], r["attack"], r["seed"], r["pop_scale"]))
+            out.add((r["market"], r["attack"], r["seed"], r["pop_scale"], r.get("reasoning_effort", "none")))
     return out
 
 
@@ -64,7 +77,7 @@ def run(m, a, s, pop):
         r = simulate(m, a, s, backend="llm", pop_scale=pop, quiet=True, out=OUT)
     fail = r["llm_failures"] / max(1, r["llm_calls"] + r["llm_failures"])
     return {**r, "market": m, "attack": a, "seed": s, "pop_scale": pop, "model": os.environ.get("LLM_MODEL"),
-            "reasoning_effort": os.environ.get("LLM_REASONING_EFFORT") or "default",
+            "reasoning_effort": EFFORT, "max_tokens": int(os.environ.get("LLM_MAX_TOKENS", "60")),
             "fail_rate": round(fail, 3), "ok": fail <= MAX_FAIL, "seconds": round(time.time() - t)}
 
 
@@ -75,7 +88,7 @@ def main():
     ap.add_argument("--markets", nargs="+", default=MARKETS)
     ap.add_argument("--attacks", nargs="+", default=ATTACKS, choices=ATTACKS)
     ap.add_argument("--pop-scale", type=float, default=1.0)
-    ap.add_argument("--workers", type=int, default=8, help="runs in parallel (each run is sequential inside)")
+    ap.add_argument("--workers", type=int, default=4, help="runs in parallel (each run is sequential inside)")
     a = ap.parse_args()
     if a.check:
         return check()
@@ -83,7 +96,7 @@ def main():
     (OUT / "placebo").mkdir(parents=True, exist_ok=True); RES.mkdir(exist_ok=True)
     done = done_runs()
     jobs = [(m, at, s, a.pop_scale) for m in a.markets for s in range(a.seeds) for at in a.attacks
-            if (m, at, s, a.pop_scale) not in done]
+            if (m, at, s, a.pop_scale, EFFORT) not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already done), {a.workers} workers -> {LOG}", flush=True)
     lock = threading.Lock()
     with ThreadPoolExecutor(a.workers) as pool:
