@@ -1,210 +1,289 @@
-<title>Fake the Crowd</title>
-<meta name="description" content="Can someone fake the crowd? A digital twin of a Kalshi weather market, attacked in simulation to measure how cheaply its price can be moved.">
+<title>Fake the Crowd Talk</title>
+<meta name="description" content="Can someone fake the crowd? A 15-minute DS 435 talk as a web page: a digital twin of a Kalshi weather market, attacked in simulation.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <style>
-/* VOICE occasion: a talk, projected; quiet research-lab tone
-   IDEA the crowd of traders literally is the price line; a manipulator tugs it and it heals
-   PICTURE ~140k particles tracing the real hourly price of the 61-62F contract, auto-animated
-   COLOUR near-black ground, grey particles, heat orange #FF6A3D as the single accent
-   TYPE system monospace stack throughout (brief), uppercase UI
-   LAYOUT laptop: cards left, particle form centre-right, text column right; phone: text at bottom */
-:root{--bg:#060607;--accent:#ff6a3d;--text:#dddddd;--muted:#8a8a8a;--chip:#1c1c1c;--line:#2a2a2a;color-scheme:dark}
+/* VOICE a class talk, projected in a lit room: calm, clear, one idea per slide
+   IDEA a crowd of traders makes one number; we show what happens when one person fakes it
+   PICTURE each slide is one large graphic that proves its headline (assertion-evidence)
+   COLOUR cool light paper, near-black ink, grey = real or clean, orange = faked or attacked
+   TYPE Geist throughout; headlines 72px, body 34px, nothing under 26px on the 1920x1080 stage
+   LAYOUT fixed 16:9 stage scaled to the window; headline top-left, graphic below; HUD in the margins */
+:root{--paper:#f4f5f6;--ink:#16181c;--soft:#596070;--clean:#a3a9b3;--line:#d8dbe0;--fake:#e2531f;--fake-ink:#b43f12;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
-body{color:var(--text);font:13px/1.35 "SF Mono","Menlo","Consolas","Liberation Mono",monospace;letter-spacing:.02em;text-transform:uppercase}
-#bg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
-.ui{position:fixed;inset:0;z-index:1;pointer-events:none}
-.glow{mix-blend-mode:plus-lighter}
-.brand{position:absolute;top:24px;left:max(24px,env(safe-area-inset-left,0px));display:flex;gap:14px;align-items:center}
-.brand b{display:block;font-size:20px;font-weight:400;color:#fff;letter-spacing:.04em}
-.brand span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
-.counter{position:absolute;top:24px;right:max(24px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a0a0a;display:grid;place-items:center;color:#fff;font-size:14px}
-.tags{position:absolute;top:120px;left:24px;width:320px;display:flex;flex-wrap:wrap;gap:6px}
-.tags span{background:var(--chip);padding:5px 9px;font-size:11px;color:#cfcfcf}
-.tags span.on{background:#e6e6e6;color:#000}
-.list{position:absolute;top:250px;left:24px;bottom:0;width:320px;overflow-y:auto;scrollbar-width:none;pointer-events:auto;padding-bottom:24px}
-.list::-webkit-scrollbar{display:none}
-.list .note{font-size:11px;color:var(--muted);padding-bottom:12px}
-.card{padding:18px 0;border-top:1px solid var(--line)}
-.thumb{height:160px;border-radius:2px;background:#0c0c0d;overflow:hidden;position:relative}
-.thumb canvas{position:absolute;inset:0;width:100%;height:100%}
-.meta{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:12px}
-.meta div{white-space:pre-line}
-.meta div:first-child{color:#fff}
-.meta div:last-child{color:var(--muted);text-align:right}
-.about{position:absolute;right:90px;top:50%;transform:translateY(-50%);width:400px}
-.about h1{font-size:40px;line-height:1.05;font-weight:400;color:#fff;margin:0 0 1.2em;letter-spacing:0}
-.about section+section{margin-top:2.2em}
-.about h2{font-size:13px;font-weight:400;color:var(--accent);margin:0 0 1em}
-.about p{margin:0 0 1em}
-.about ul{margin:0;padding:0;list-style:none}
-.about li{margin:0 0 .35em}
-.caption{position:absolute;bottom:24px;left:372px;right:520px;font-size:11px;color:var(--muted)}
-.caption i{font-style:normal;color:var(--accent)}
-@media(max-width:1100px){.about{right:24px;width:330px}.about h1{font-size:32px}.caption{right:380px}}
-@media(max-width:760px){.list,.tags,.caption{display:none}.about{left:16px;right:16px;bottom:24px;top:auto;transform:none;width:auto}.about h1{font-size:28px}.about p{text-align:left}.about section.opt{display:none}}
+html,body{height:100%;margin:0;background:var(--paper);overflow:hidden}
+[hidden]{display:none!important}
+body{color:var(--ink);font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+#view{position:fixed;inset:0}
+.stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center;background:var(--paper)}
+.slide{position:absolute;inset:0;padding:110px 128px 150px;display:flex;flex-direction:column;gap:56px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.slide.cur{opacity:1;visibility:visible;transition:opacity .45s ease .15s,visibility 0s}
+.slide aside{display:none}
+h1,h2{margin:0;font-weight:600;letter-spacing:-.025em;line-height:1.05}
+h1{font-size:124px;max-width:1150px}
+h2{font-size:72px;max-width:1500px}
+p{margin:0}
+.lede{font-size:38px;line-height:1.35;color:var(--soft);max-width:880px}
+.k{color:var(--fake-ink)}
+[data-step]{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .6s cubic-bezier(.16,1,.3,1)}
+[data-step].on{opacity:1;transform:none}
+
+/* HUD: progress, who is speaking, where we are */
+.hud{position:absolute;left:128px;right:128px;bottom:56px;display:flex;justify-content:space-between;align-items:center;font-size:26px;color:var(--soft)}
+.hud b{font-weight:600;color:var(--ink)}
+.bar{position:absolute;left:0;right:0;top:0;height:6px;background:var(--line)}
+.bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .5s ease}
+
+/* 1 cover */
+.cover{flex-direction:row;gap:64px;align-items:stretch}
+.cover .left{display:flex;flex-direction:column;justify-content:space-between;width:900px;flex:none;padding-top:40px}
+.team{display:grid;grid-template-columns:1fr 1fr;gap:14px 40px;font-size:28px;color:var(--soft)}
+.team b{display:block;color:var(--ink);font-weight:600}
+.cover .right{flex:1;position:relative;display:flex;flex-direction:column;justify-content:center}
+#crowd{width:100%;height:600px;display:block}
+.axis{display:flex;justify-content:space-between;font-size:26px;color:var(--soft);margin-top:12px}
+.tagline{position:absolute;top:40px;left:0;font-size:26px;color:var(--soft)}
+
+/* 2 crowd -> price -> reader */
+.flow{flex:1;display:grid;grid-template-columns:520px 120px 440px 120px 1fr;align-items:center}
+.flow .col{display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center}
+.flow .cap{font-size:32px;line-height:1.3;color:var(--soft);max-width:440px}
+.flow .cap b{color:var(--ink);font-weight:600}
+.arrow{width:120px;height:40px}
+.price{width:300px;height:220px;border:4px solid var(--ink);border-radius:20px;display:grid;place-items:center;font-size:120px;font-weight:600;letter-spacing:-.03em;transition:border-color .5s,color .5s}
+.reader{width:420px;padding:40px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:44px;line-height:1.2;font-weight:500;text-align:left}
+.reader small{display:block;font-size:26px;color:var(--soft);font-weight:400;margin-top:16px}
+.crowd circle{fill:var(--clean);transition:opacity .6s ease,fill .6s ease}
+.s2[data-at="4"] .crowd circle{opacity:.18}
+.s2[data-at="4"] .crowd circle.me{opacity:1;fill:var(--fake)}
+.s2[data-at="4"] .price{border-color:var(--fake);color:var(--fake)}
+.punch{font-size:44px;font-weight:600;letter-spacing:-.015em}
+
+/* 3 two crowds */
+.pair{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:96px}
+.side{display:flex;flex-direction:column;gap:22px}
+.side h3{margin:0;font-size:48px;font-weight:600;letter-spacing:-.02em}
+.side h3 span{font-weight:400;color:var(--soft)}
+.dots{display:grid;grid-template-columns:repeat(50,1fr);gap:5px;min-height:250px;align-content:start}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.3);transition:opacity .3s ease calc(var(--d)*1ms),transform .4s cubic-bezier(.16,1,.3,1) calc(var(--d)*1ms)}
+.on .dots i{opacity:1;transform:none}
+.big{font-size:40px;font-weight:600}
+.big span{font-size:28px;font-weight:400;color:var(--soft)}
+.hours{display:grid;grid-template-columns:repeat(39,1fr);gap:4px;height:46px}
+.hours i{border-radius:3px;border:2px solid var(--clean)}
+.hours i.t{background:var(--ink);border-color:var(--ink)}
+.hl{font-size:28px;color:var(--soft)}
+.callout{font-size:44px;font-weight:600;letter-spacing:-.015em;color:var(--fake-ink)}
+
+/* blackout and presenter view */
+#black{position:fixed;inset:0;background:#000;z-index:5}
+body.pv #view{left:24px;top:24px;right:auto;bottom:auto;width:calc(56% - 48px);height:auto;aspect-ratio:16/9;border:1px solid var(--line)}
+#pv{position:fixed;top:24px;bottom:24px;right:24px;width:calc(44% - 48px);display:flex;flex-direction:column;gap:20px;font-size:22px}
+#pv .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+#pv .timer{font-size:56px;font-weight:600;font-variant-numeric:tabular-nums}
+#pv .notes{flex:1;overflow:auto;font-size:26px;line-height:1.45;white-space:pre-line;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+#pv .next{color:var(--soft)}
+#pv button{font:inherit;font-size:20px;padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
-<canvas id="bg" aria-hidden="true"></canvas>
-<div class="ui">
-  <div class="brand glow">
-    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="none" stroke="#fff" stroke-width="1.6"/><polyline points="9,16 14,15 18,13 21,12 23,26 27,28 31,28" fill="none" stroke="#ff6a3d" stroke-width="1.8" stroke-linejoin="round"/></svg>
-    <div><b>FAKE THE CROWD</b><span>DS 435 Data Ethics capstone</span></div>
-  </div>
-  <div class="counter" aria-label="Slide 1">01</div>
-  <nav class="tags glow" aria-label="Talk sections">
-    <span class="on">Question</span><span>Testbed</span><span>Twin</span><span>Attacks</span><span>Cost</span><span>Who pays</span><span>AI traders</span><span>Detection</span><span>Rubric</span><span>Ethics</span>
-  </nav>
-  <div class="list" id="list"><p class="note">Replays: twin runs, seed 0. Figures: mean of 10 seeds.</p></div>
-  <main class="about glow">
-    <h1>Can someone fake the crowd?</h1>
-    <section><h2>[question]</h2><p>How cheaply can one actor move a prediction market's price, and who pays when they do?</p></section>
-    <section><h2>[testbed]</h2><p>Kalshi, NYC high temperature, Nov 11 2026. One event, two contracts: 61-62°F, liquid, 74,564 traded; 67°F or above, thin, 7,078 traded.</p></section>
-    <section class="opt"><h2>[method]</h2><p>A digital twin of that market with 54 simulated traders, five attacks and a placebo, 10 paired seeds. Simulation only: no order was ever placed.</p></section>
-    <section class="opt"><h2>[team]</h2><ul><li>Sennet / data and evaluation</li><li>Gabe / framework and Kalshi audit</li><li>Prajit / ethics and integration</li><li>Adam / simulation</li></ul></section>
-  </main>
-  <p class="caption glow">Particles trace the real hourly price of the 61-62°F contract, Nov 10 11:00 to settlement. <i>Orange</i>: a simulated pump, shown for illustration.</p>
+<div id="view"><div class="stage" id="stage">
+  <div class="bar"><i id="prog"></i></div>
+
+  <section class="slide cover" data-steps="0" data-who="Prajit" data-sec="The question">
+    <div class="left">
+      <div style="display:flex;flex-direction:column;gap:40px">
+        <h1>Can someone fake the crowd?</h1>
+        <p class="lede">We copied a real Kalshi weather market and attacked the copy to measure how cheaply its price moves.</p>
+      </div>
+      <div class="team">
+        <div><b>Sennet</b>data and evaluation</div><div><b>Gabe</b>framework and Kalshi audit</div>
+        <div><b>Prajit</b>ethics and integration</div><div><b>Adam</b>simulation</div>
+      </div>
+    </div>
+    <div class="right">
+      <p class="tagline">Real hourly price: NYC high of 61-62°F on Nov 11 2026</p>
+      <canvas id="crowd" aria-label="Thousands of dots forming the real hourly price of the contract, which hovers around 60 cents and then collapses to 1 cent; one stretch is periodically pulled up in orange"></canvas>
+      <div class="axis"><span>Nov 10, 62¢</span><span>Nov 11, settled at 1¢</span></div>
+    </div>
+    <aside>[Prajit, ~45 s]
+Introduce the team and the question.
+Point at the line: every dot is a trader; together they make this price, the real one from Kalshi.
+Watch the orange stretch: one actor tugs the line, then it heals. Today: how much does that cost, and who pays?
+Everything happened in a simulation built from public data. We never placed a real order.</aside>
+  </section>
+
+  <section class="slide s2" data-steps="4" data-who="Prajit" data-sec="Why it matters">
+    <h2>People read a market price as a forecast</h2>
+    <div class="flow">
+      <div class="col" data-step="1">
+        <svg class="crowd" id="crowdsvg" width="500" height="320" viewBox="0 0 500 320" aria-label="A crowd of traders"></svg>
+        <p class="cap"><b>Many traders</b> bet on tomorrow’s high temperature</p>
+      </div>
+      <svg class="arrow" data-step="2" viewBox="0 0 120 40" aria-hidden="true"><line x1="8" y1="20" x2="96" y2="20" stroke="#16181c" stroke-width="4"/><path d="M92 8 L112 20 L92 32 Z" fill="#16181c"/></svg>
+      <div class="col" data-step="2">
+        <div class="price" id="price">62¢</div>
+        <p class="cap">Their trades set <b>one number</b></p>
+      </div>
+      <svg class="arrow" data-step="3" viewBox="0 0 120 40" aria-hidden="true"><line x1="8" y1="20" x2="96" y2="20" stroke="#16181c" stroke-width="4"/><path d="M92 8 L112 20 L92 32 Z" fill="#16181c"/></svg>
+      <div class="col" data-step="3">
+        <div class="reader">“The market gives it a 62% chance.”<small>How readers, reporters and other traders use it</small></div>
+      </div>
+    </div>
+    <p class="punch" data-step="4">If one trader can set that number, the <span class="k">“crowd”</span> is one person.</p>
+    <aside>[Prajit, ~1 min] 4 clicks.
+Click 1: a weather contract pays out if NYC’s high lands in a range. Lots of people trade it.
+Click 2: all that trading boils down to one price. 62 cents means the market thinks there is a 62% chance.
+Click 3: people outside the market read that number as a forecast, like a poll.
+Click 4: but if a single actor can set the price, the “wisdom of the crowd” is really one person’s opinion. That is why this is a data-ethics problem: the harm reaches everyone who reads the number, not just traders.
+Why weather: it has an official answer (the NWS high), so we can measure exactly how wrong a faked price is.</aside>
+  </section>
+
+  <section class="slide s3" data-steps="3" data-who="Sennet" data-sec="The testbed">
+    <h2>Same weather, two very different crowds</h2>
+    <div class="pair">
+      <div class="side" data-step="1">
+        <h3>61-62°F <span>the busy contract</span></h3>
+        <div class="dots" id="dotsL" aria-label="746 dots, one per 100 contracts traded"></div>
+        <p class="big">74,564 <span>contracts traded</span></p>
+        <div class="hours" id="hoursL" aria-label="Trades in 39 of 39 hours"></div>
+        <p class="hl">Trades in 39 of 39 hours</p>
+      </div>
+      <div class="side" data-step="2">
+        <h3>67°F or above <span>the thin contract</span></h3>
+        <div class="dots" id="dotsT" aria-label="71 dots, one per 100 contracts traded"></div>
+        <p class="big">7,078 <span>contracts traded</span></p>
+        <div class="hours" id="hoursT" aria-label="Trades in 10 of 38 hours"></div>
+        <p class="hl">Trades in 10 of 38 hours</p>
+      </div>
+    </div>
+    <p class="callout" data-step="3">Ten times less trading, and silent most of the day.</p>
+    <aside>[Sennet, ~1 min] 3 clicks. One dot = 100 contracts traded.
+Click 1: the busy contract, 61-62°F. About 75 thousand contracts, and someone traded in every single hour.
+Click 2: the thin contract, 67°F or above. Same event, same day, same information, but about 7 thousand contracts and trades in only 10 of 38 hours.
+Click 3: that pairing is the whole design. Everything is held constant except how crowded the market is.
+Both settled NO: the official NWS high was 63°F at 3:16 PM.
+Data: Kalshi hourly candles, IEM 5-minute Central Park temperatures, NWS blend forecast; every row logged with its source.</aside>
+  </section>
+
+  <div class="hud"><span id="who"></span><span id="pos"></span></div>
+</div></div>
+<div id="black" hidden></div>
+<div id="pv" hidden>
+  <div class="row"><span class="timer" id="timer">00:00</span><span><button id="tstart">Start / pause</button> <button id="treset">Reset</button></span></div>
+  <div class="row"><b id="pvwho"></b><span id="pvstep"></span></div>
+  <div class="notes" id="notes"></div>
+  <div class="next" id="next"></div>
+  <div class="row"><button id="bprev">Back</button><button id="bnext">Next</button></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
 <script>
 {
-const D = {"KXHIGHNY-26NOV11-B61.5_real":[62.0,62.0,60.0,59.0,63.0,65.0,66.0,67.0,67.0,63.0,55.0,54.0,58.0,55.0,59.0,60.0,62.0,63.0,63.0,61.0,61.0,62.0,68.0,71.0,60.0,24.0,19.0,14.0,9.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"KXHIGHNY-26NOV11-T66_real":[1.0,null,1.0,null,null,null,null,1.0,null,1.0,1.0,null,null,null,null,null,null,null,null,null,null,null,1.0,null,null,1.0,1.0,1.0,1.0,null,null,null,null,null,null,null,null,null],"whale_pump|KXHIGHNY-26NOV11-T66":{"clean":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,6,6,2,2,2,2,2,2,1],"attack":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,9,17,17,21,5,5,5,1,1,1,1,1,1,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]},"wash_trading|KXHIGHNY-26NOV11-T66":{"clean":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,6,6,2,2,2,2,2,2,1],"attack":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,9,17,5,13,17,5,5,5,5,5,1,1,1,1,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]},"fake_news|KXHIGHNY-26NOV11-B61.5":{"clean":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,54,66,51,14,1,1,2,4,3,1,3,7,1,7,4,1],"attack":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,62,75,64,22,8,1,2,3,3,1,3,7,1,7,4,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]},"spoofing|KXHIGHNY-26NOV11-B61.5":{"clean":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,54,66,51,14,1,1,2,4,3,1,3,7,1,7,4,1],"attack":[31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34,42,54,66,51,14,1,1,2,4,3,1,3,7,1,7,4,1],"active":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0]}};
-const REAL = D["KXHIGHNY-26NOV11-B61.5_real"];
-const CARDS = [
-  ["whale_pump|KXHIGHNY-26NOV11-T66", "Whale pump\nThin 67°F+", "28.7 pts peak\n$9 to move 10"],
-  ["wash_trading|KXHIGHNY-26NOV11-T66", "Wash trading\nThin 67°F+", "17.4 pts peak\n$47 to move 10"],
-  ["fake_news|KXHIGHNY-26NOV11-B61.5", "False headline\nLiquid 61-62°F", "12.4 pts peak\nNo cost"],
-  ["spoofing|KXHIGHNY-26NOV11-B61.5", "Spoofing\nLiquid 61-62°F", "7.3 pts peak\nNo cost"],
-];
+const $ = id => document.getElementById(id);
+const slides = [...document.querySelectorAll(".slide")];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const t0 = performance.now();
+const presenter = location.hash === "#presenter";
+let cur = 0, step = 0;
 
-// ---------- mini-sims: each card replays a real twin run, attacked (orange) vs its clean pair (grey)
-const list = document.getElementById("list");
-const minis = CARDS.map(([key, l, r], i) => {
-  const card = document.createElement("div"); card.className = "card";
-  const thumb = document.createElement("div"); thumb.className = "thumb";
-  const cv = document.createElement("canvas"); thumb.appendChild(cv);
-  const meta = document.createElement("div"); meta.className = "meta";
-  const a = document.createElement("div"); a.textContent = l;
-  const b = document.createElement("div"); b.textContent = r;
-  meta.append(a, b); card.append(thumb, meta); list.appendChild(card);
-  return { cv, s: D[key], off: i * 0.23 };
-});
-function drawMini(m, now) {
-  const { cv, s } = m, W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(devicePixelRatio, 2);
-  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const n = s.clean.length, top = Math.max(10, Math.ceil(Math.max(...s.clean, ...s.attack) / 10) * 10);
-  const pad = 12, X = i => pad + i / (n - 1) * (W - 2 * pad), Y = v => H - pad - v / top * (H - 2 * pad);
-  const k = reduce ? 1 : ((now / 7000 + m.off) % 1.25) / 1.0, upto = Math.min(n - 1, k * (n - 1));
-  const a0 = s.active.indexOf(1), a1 = s.active.lastIndexOf(1);
-  g.fillStyle = "rgba(255,106,61,0.08)"; g.fillRect(X(a0), 0, X(a1 + 1) - X(a0), H);
-  const line = (arr, col, w) => {
-    g.beginPath(); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round";
-    for (let i = 0; i <= upto; i++) i === 0 ? g.moveTo(X(0), Y(arr[0])) : g.lineTo(X(i), Y(arr[i]));
-    const j = Math.floor(upto), f = upto - j, v = arr[j] + (arr[Math.min(n - 1, j + 1)] - arr[j]) * f;
-    g.lineTo(X(upto), Y(v)); g.stroke(); return v;
-  };
-  line(s.clean, "#5c5c5f", 1.5);
-  const v = line(s.attack, "#ff6a3d", 2);
-  g.fillStyle = "#ff6a3d"; g.beginPath(); g.arc(X(upto), Y(v), 3, 0, 7); g.fill();
-}
+// ---------- data (real, from data/*_replay.csv)
+const PRICE = [62,62,60,59,63,65,66,67,67,63,55,54,58,55,59,60,62,63,63,61,61,62,68,71,60,24,19,14,9,1,1,1,1,1,1,1,1,1,1];
+const TRADED_T = [1,0,1,0,0,0,0,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0];
 
-// ---------- particle form: the crowd is the price line
-const canvas = document.getElementById("bg");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x060607, 1);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-const small = innerWidth < 760, N = small ? 40000 : 140000;
-let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
-const n = REAL.length;
-const priceAt = u => { // Catmull-Rom through the hourly closes
-  const x = u * (n - 1), i = Math.min(n - 2, Math.floor(x)), t = x - i, P = k => REAL[Math.max(0, Math.min(n - 1, k))];
-  const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-  return Math.max(0, 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t));
-};
-const SX = u => -1.75 + u * 3.5, SY = p => p / 100 * 1.55 - 0.7, BASE = SY(0) - 0.04;
-const tgt = new Float32Array(N * 3), st = new Float32Array(N * 3), rd = new Float32Array(N * 4), kind = new Float32Array(N);
+// ---------- slide 2 crowd and slide 3 dot fields
+let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+$("crowdsvg").innerHTML = Array.from({ length: 54 }, (_, i) => {
+  const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 140;
+  return `<circle cx="${(250 + Math.cos(a) * r * 1.55).toFixed(1)}" cy="${(160 + Math.sin(a) * r).toFixed(1)}" r="${i === 7 ? 15 : 11}"${i === 7 ? ' class="me"' : ""}/>`;
+}).join("");
+const fill = (el, n) => el.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--d:${Math.round(i * 900 / n)}"></i>`).join("");
+fill($("dotsL"), Math.round(74564 / 100)); fill($("dotsT"), Math.round(7078 / 100));
+$("hoursL").innerHTML = PRICE.map(() => '<i class="t"></i>').join("");
+$("hoursT").style.gridTemplateColumns = "repeat(38,1fr)";
+$("hoursT").innerHTML = TRADED_T.map(t => `<i${t ? ' class="t"' : ""}></i>`).join("");
+
+// ---------- slide 1: the crowd assembles into the real price line; an orange stretch gets tugged and heals
+const cv = $("crowd"), g = cv.getContext("2d");
+const N = 2600, P = [];
+let born = 0;
+function sizeCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d); }
+const priceAt = u => { const x = u * (PRICE.length - 1), i = Math.min(PRICE.length - 2, Math.floor(x)), t = x - i;
+  const q = k => PRICE[Math.max(0, Math.min(PRICE.length - 1, k))], a = q(i - 1), b = q(i), c = q(i + 1), e = q(i + 2);
+  return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (-a + 3 * b - 3 * c + e) * t * t * t); };
+const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.283 * rnd());
 for (let i = 0; i < N; i++) {
-  const r = rnd(), u = rnd(), y = SY(priceAt(u)); let x = SX(u), yy, z, k;
-  if (r < 0.55) { k = 0; yy = y + gauss() * 0.018; z = gauss() * 0.05; x += gauss() * 0.006; }
-  else if (r < 0.75) { k = 1; yy = y + gauss() * 0.11; z = gauss() * 0.22; x += gauss() * 0.03; }
-  else { k = 2; yy = BASE + rnd() * (y - BASE); z = gauss() * 0.025; }
-  tgt.set([x, yy, z], i * 3); kind[i] = k;
-  const R = 2.2 + rnd() * 2.5, th = rnd() * 6.2832, ph = Math.acos(2 * rnd() - 1);
-  st.set([R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th)], i * 3);
-  rd.set([rnd(), rnd(), rnd(), rnd()], i * 4);
+  const u = rnd(), loose = rnd() < 0.22;
+  P.push({ u, ty: priceAt(u) + gauss() * (loose ? 6 : 1.6), tx: u + gauss() * (loose ? 0.006 : 0.002),
+    sx: rnd() * 1.2 - 0.1, sy: rnd() * 140 - 20, delay: rnd() * 0.5, r: loose ? 1.6 : 2.2, a: loose ? 0.35 : 0.85 });
 }
-const geo = new THREE.BufferGeometry();
-geo.setAttribute("position", new THREE.BufferAttribute(tgt, 3));
-geo.setAttribute("aStart", new THREE.BufferAttribute(st, 3));
-geo.setAttribute("aRand", new THREE.BufferAttribute(rd, 4));
-geo.setAttribute("aKind", new THREE.BufferAttribute(kind, 1));
-const ATTACK_U = 13 / (n - 1); // illustrative tug on the flat stretch, where a bump reads clearly
-const uni = { uTime: { value: 0 }, uForm: { value: reduce ? 1 : 0 }, uPulse: { value: 0 }, uPx: { value: SX(ATTACK_U) },
-  uSize: { value: 15 }, uDpr: { value: renderer.getPixelRatio() } };
-const mat = new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `
-    attribute vec3 aStart; attribute vec4 aRand; attribute float aKind;
-    uniform float uTime, uForm, uPulse, uPx, uSize, uDpr;
-    varying vec4 vRand; varying float vHot; varying float vA;
-    void main(){
-      float f = clamp(uForm * 1.6 - aRand.w * 0.6, 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
-      vec3 p = mix(aStart, position, f);
-      float t = uTime * 0.35, wob = aKind == 1.0 ? 2.2 : 1.0;
-      p += 0.010 * wob * vec3(sin(t + aRand.x * 40.0 + p.y * 6.0), cos(t * 1.3 + aRand.y * 40.0 + p.x * 5.0), sin(t * 0.8 + aRand.z * 40.0));
-      float g = exp(-pow((position.x - uPx) / 0.3, 2.0));
-      float lift = uPulse * g * f;
-      p.y += lift * (aKind == 2.0 ? 0.18 : 0.42) * (0.65 + 0.35 * aRand.y);
-      vHot = lift; vRand = aRand;
-      vA = aKind == 2.0 ? 0.22 : (aKind == 1.0 ? 0.55 : 0.8);
-      vec4 mv = modelViewMatrix * vec4(p, 1.0);
-      gl_Position = projectionMatrix * mv;
-      gl_PointSize = uSize * uDpr * mix(0.55, 1.0, aRand.z) * (1.0 + 1.5 * pow(aRand.y, 80.0)) / -mv.z;
-    }`,
-  fragmentShader: `
-    uniform float uTime; varying vec4 vRand; varying float vHot; varying float vA;
-    void main(){
-      vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; if (r > 1.0) discard;
-      float shade = 1.0 - r * r;
-      vec3 base = vec3(mix(0.16, 0.6, vRand.x));
-      float spark = pow(vRand.z, 70.0) * (0.55 + 0.45 * sin(uTime * 3.0 + vRand.y * 30.0));
-      float hot = smoothstep(0.03, 0.45, vHot);
-      vec3 col = mix(base, vec3(1.0, 0.42, 0.24), clamp(max(spark * 1.6, hot), 0.0, 1.0));
-      gl_FragColor = vec4(col * shade * vA * (0.6 + 0.9 * hot), 1.0);
-    }` });
-const group = new THREE.Group(); group.add(new THREE.Points(geo, mat)); scene.add(group);
-group.rotation.set(0.06, -0.3, 0.0);
-
-function resize() {
-  const W = innerWidth, H = innerHeight; renderer.setSize(W, H, false);
-  camera.aspect = W / H; camera.updateProjectionMatrix();
-  group.position.x = W < 760 ? 0.14 : W < 1100 ? -0.2 : -0.12;
-  group.position.y = W < 760 ? 0.55 : 0.05;
-  const visW = 2 * 7.2 * Math.tan(Math.PI / 12) * camera.aspect; // world width visible at the form's depth
-  group.scale.setScalar(W < 760 ? Math.min(0.9, visW * 0.9 / 3.5) : W < 1100 ? 0.8 : 0.9);
-}
-addEventListener("resize", () => { resize(); if (reduce) requestAnimationFrame(frame); }); resize();
-
 const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-function frame(now) {
-  const t = (now - t0) / 1000;
-  uni.uTime.value = t;
-  if (!reduce) {
-    uni.uForm.value = ease(t / 3.4);
-    const ph = ((t - 5) % 9 + 9) % 9 / 9; // every 9 s after formation: tug for ~3 s, heal for ~2 s
-    uni.uPulse.value = t < 5 ? 0 : ease(ph / 0.14) * (1 - ease((ph - 0.36) / 0.24));
-    camera.position.set(Math.sin(t * 0.07) * 0.7, 0.15 + Math.cos(t * 0.05) * 0.3, 7.2);
-  } else camera.position.set(0, 0.15, 7.2);
-  camera.lookAt(0.15, 0, 0);
-  renderer.render(scene, camera);
-  minis.forEach(m => drawMini(m, now));
-  if (!reduce) requestAnimationFrame(frame);
+const TUG_U = 13 / 38;
+function drawCrowd(now) {
+  const W = cv.width, H = cv.height, d = W / cv.getBoundingClientRect().width || 1;
+  const t = (now - born) / 1000, X = u => 20 * d + u * (W - 40 * d), Y = p => H - 30 * d - p / 100 * (H - 60 * d);
+  const ph = ((t - 4) % 9 + 9) % 9 / 9, pulse = reduce || t < 4 ? 0 : ease(ph / 0.14) * (1 - ease((ph - 0.4) / 0.22));
+  g.clearRect(0, 0, W, H);
+  for (const p of P) {
+    const f = reduce ? 1 : ease((t / 2.6 - p.delay) / 0.6);
+    const k = Math.exp(-(((p.u - TUG_U) / 0.07) ** 2)) * pulse;
+    const x = X(p.sx + (p.tx - p.sx) * f), y = Y(p.sy + (p.ty - p.sy) * f + k * 22);
+    g.globalAlpha = p.a; g.fillStyle = k > 0.15 ? "#e2531f" : "#16181c";
+    g.beginPath(); g.arc(x, y, p.r * d * (k > 0.15 ? 1.15 : 1), 0, 6.283); g.fill();
+  }
+  g.globalAlpha = 1;
 }
-requestAnimationFrame(frame);
+let raf = 0;
+function loop(now) { drawCrowd(now); raf = cur === 0 && !reduce ? requestAnimationFrame(loop) : 0; }
+
+// ---------- deck engine: steps, slides, HUD, presenter sync
+const chan = "BroadcastChannel" in window ? new BroadcastChannel("fake-the-crowd-talk") : null;
+function render(from) {
+  slides.forEach((s, i) => { s.classList.toggle("cur", i === cur); if (i === cur) s.dataset.at = step; });
+  slides[cur].querySelectorAll("[data-step]").forEach(el => el.classList.toggle("on", +el.dataset.step <= step));
+  const s = slides[cur];
+  $("who").innerHTML = `<b>${s.dataset.who}</b> / ${s.dataset.sec}`;
+  $("pos").textContent = `${cur + 1} / ${slides.length}`;
+  $("prog").style.width = `${(cur + (s.dataset.steps > 0 ? step / (+s.dataset.steps + 1) : 0)) / slides.length * 100}%`;
+  if (cur === 0) { if (from !== 0) { born = performance.now(); sizeCanvas(); } if (!raf) raf = requestAnimationFrame(loop); }
+  if (presenter) {
+    $("notes").textContent = s.querySelector("aside")?.textContent.trim() || "";
+    $("pvwho").textContent = `${s.dataset.who}: ${s.dataset.sec}`;
+    $("pvstep").textContent = `slide ${cur + 1} of ${slides.length}, click ${step} of ${s.dataset.steps}`;
+    const n = slides[cur + 1]; $("next").textContent = n ? `Next: ${n.querySelector("h1,h2").textContent} (${n.dataset.who})` : "Last slide";
+  }
+  try { history.replaceState(null, "", presenter ? "#presenter" : `#s${cur + 1}`); } catch (e) {}
+}
+function go(i, st, quiet) {
+  const from = cur; cur = Math.max(0, Math.min(slides.length - 1, i)); step = st; render(from);
+  if (!quiet && chan) chan.postMessage({ cur, step });
+}
+const next = () => step < +slides[cur].dataset.steps ? go(cur, step + 1) : cur < slides.length - 1 && go(cur + 1, 0);
+const prev = () => step > 0 ? go(cur, step - 1) : cur > 0 && go(cur - 1, +slides[cur - 1].dataset.steps);
+if (chan) chan.onmessage = e => go(e.data.cur, e.data.step, true);
+addEventListener("keydown", e => {
+  if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "Home") go(0, 0); else if (e.key === "End") go(slides.length - 1, +slides.at(-1).dataset.steps);
+  else if (e.key === "b" || e.key === "B" || e.key === ".") $("black").hidden = !$("black").hidden;
+});
+$("view").addEventListener("click", e => (e.clientX < innerWidth * 0.25 ? prev() : next()));
+let tx = null;
+addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
+addEventListener("touchend", e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) dx < 0 ? next() : prev(); tx = null; });
+
+function fit() { const v = $("view").getBoundingClientRect(); $("stage").style.setProperty("--s", Math.min(v.width / 1920, v.height / 1080)); if (cur === 0) sizeCanvas(); }
+addEventListener("resize", fit);
+
+if (presenter) {
+  document.body.classList.add("pv"); $("pv").hidden = false;
+  let t0 = null, acc = 0;
+  const tick = () => { const s = Math.floor((acc + (t0 ? Date.now() - t0 : 0)) / 1000); $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; $("timer").style.color = s > 15 * 60 ? "#b43f12" : ""; };
+  setInterval(tick, 500);
+  $("tstart").onclick = e => { e.stopPropagation(); if (t0) { acc += Date.now() - t0; t0 = null; } else t0 = Date.now(); };
+  $("treset").onclick = e => { e.stopPropagation(); acc = 0; t0 = t0 ? Date.now() : null; tick(); };
+  $("bnext").onclick = next; $("bprev").onclick = prev;
+}
+const m = /^#s(\d+)$/.exec(location.hash);
+fit(); go(m ? +m[1] - 1 : 0, 0, true);
 }
 </script>
