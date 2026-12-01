@@ -17,9 +17,10 @@ html,body{height:100%;margin:0;background:var(--paper);overflow:hidden}
 body{color:var(--ink);font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 #view{position:fixed;inset:0}
 .stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center;background:var(--paper)}
-.slide{position:absolute;inset:0;padding:110px 128px 150px;display:flex;flex-direction:column;gap:56px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.slide{position:absolute;inset:0;padding:110px 128px 150px;display:flex;flex-direction:column;gap:48px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
 .slide.cur{opacity:1;visibility:visible;transition:opacity .45s ease .15s,visibility 0s}
 .slide aside{display:none}
+#bgc{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
 h1,h2{margin:0;font-weight:600;letter-spacing:-.025em;line-height:1.05}
 h1{font-size:124px;max-width:1150px}
 h2{font-size:72px;max-width:1500px}
@@ -51,13 +52,17 @@ p{margin:0}
 .flow .cap{font-size:32px;line-height:1.3;color:var(--soft);max-width:440px}
 .flow .cap b{color:var(--ink);font-weight:600}
 .arrow{width:120px;height:40px}
-.price{width:300px;height:220px;border:4px solid var(--ink);border-radius:20px;display:grid;place-items:center;font-size:120px;font-weight:600;letter-spacing:-.03em;transition:border-color .5s,color .5s}
-.reader{width:420px;padding:40px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:44px;line-height:1.2;font-weight:500;text-align:left}
+.price{width:300px;height:220px;border:4px solid var(--ink);border-radius:20px;background:#fff;display:grid;place-items:center;font-size:120px;font-weight:600;letter-spacing:-.03em;transform:perspective(1100px) rotateY(-16deg) rotateX(8deg);box-shadow:2px 2px 0 #c9cdd4,4px 4px 0 #c9cdd4,6px 6px 0 #c9cdd4,8px 8px 0 #c9cdd4,10px 10px 0 #c9cdd4,12px 12px 0 #c9cdd4,14px 14px 0 #c9cdd4,30px 40px 50px rgba(22,24,28,.14);transition:border-color .5s,color .5s,box-shadow .5s}
+.reader{width:420px;padding:40px;border-radius:20px;background:#fff;border:2px solid var(--line);font-size:44px;line-height:1.2;font-weight:500;text-align:left;transform:perspective(1100px) rotateY(-16deg) rotateX(8deg);box-shadow:2px 2px 0 #dde0e5,4px 4px 0 #dde0e5,6px 6px 0 #dde0e5,8px 8px 0 #dde0e5,10px 10px 0 #dde0e5,30px 40px 50px rgba(22,24,28,.10)}
 .reader small{display:block;font-size:26px;color:var(--soft);font-weight:400;margin-top:16px}
-.crowd circle{fill:var(--clean);transition:opacity .6s ease,fill .6s ease}
-.s2[data-at="4"] .crowd circle{opacity:.18}
-.s2[data-at="4"] .crowd circle.me{opacity:1;fill:var(--fake)}
-.s2[data-at="4"] .price{border-color:var(--fake);color:var(--fake)}
+.crowd .pin{transition:opacity .6s ease}
+.crowd .b{fill:#8f96a1;transition:fill .6s ease}
+.crowd .h{fill:#b4bac3;transition:fill .6s ease}
+.s2[data-at="4"] .crowd .pin{opacity:.16}
+.s2[data-at="4"] .crowd .pin.me{opacity:1}
+.s2[data-at="4"] .crowd .me .b{fill:#b43f12}
+.s2[data-at="4"] .crowd .me .h{fill:var(--fake)}
+.s2[data-at="4"] .price{border-color:var(--fake);color:var(--fake);box-shadow:2px 2px 0 #f0b49c,4px 4px 0 #f0b49c,6px 6px 0 #f0b49c,8px 8px 0 #f0b49c,10px 10px 0 #f0b49c,12px 12px 0 #f0b49c,14px 14px 0 #f0b49c,30px 40px 50px rgba(226,83,31,.18)}
 .punch{font-size:44px;font-weight:600;letter-spacing:-.015em}
 
 /* 3 two crowds */
@@ -65,14 +70,12 @@ p{margin:0}
 .side{display:flex;flex-direction:column;gap:22px}
 .side h3{margin:0;font-size:48px;font-weight:600;letter-spacing:-.02em}
 .side h3 span{font-weight:400;color:var(--soft)}
-.dots{display:grid;grid-template-columns:repeat(50,1fr);gap:5px;min-height:250px;align-content:start}
-.dots i{aspect-ratio:1;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.3);transition:opacity .3s ease calc(var(--d)*1ms),transform .4s cubic-bezier(.16,1,.3,1) calc(var(--d)*1ms)}
-.on .dots i{opacity:1;transform:none}
+.iso{display:block;width:100%;height:auto;overflow:visible}
+.cube{opacity:0;transform:translateY(-30px);transition:opacity .35s ease calc(var(--d)*1ms),transform .55s cubic-bezier(.16,1,.3,1) calc(var(--d)*1ms)}
+.on .cube{opacity:1;transform:none}
 .big{font-size:40px;font-weight:600}
 .big span{font-size:28px;font-weight:400;color:var(--soft)}
-.hours{display:grid;grid-template-columns:repeat(39,1fr);gap:4px;height:46px}
-.hours i{border-radius:3px;border:2px solid var(--clean)}
-.hours i.t{background:var(--ink);border-color:var(--ink)}
+.hrs{display:block;width:100%;height:auto;overflow:visible}
 .hl{font-size:28px;color:var(--soft)}
 .callout{font-size:44px;font-weight:600;letter-spacing:-.015em;color:var(--fake-ink)}
 
@@ -89,9 +92,10 @@ body.pv #view{left:24px;top:24px;right:auto;bottom:auto;width:calc(56% - 48px);h
 </style>
 
 <div id="view"><div class="stage" id="stage">
+  <canvas id="bgc" aria-hidden="true"></canvas>
   <div class="bar"><i id="prog"></i></div>
 
-  <section class="slide cover" data-steps="0" data-who="Prajit" data-sec="The question">
+  <section class="slide cover" data-bg="mill" data-steps="0" data-who="Prajit" data-sec="The question">
     <div class="left">
       <div style="display:flex;flex-direction:column;gap:40px">
         <h1>Can someone fake the crowd?</h1>
@@ -114,11 +118,11 @@ Watch the orange stretch: one actor tugs the line, then it heals. Today: how muc
 Everything happened in a simulation built from public data. We never placed a real order.</aside>
   </section>
 
-  <section class="slide s2" data-steps="4" data-who="Prajit" data-sec="Why it matters">
+  <section class="slide s2" data-bg="point" data-steps="4" data-who="Prajit" data-sec="Why it matters">
     <h2>People read a market price as a forecast</h2>
     <div class="flow">
       <div class="col" data-step="1">
-        <svg class="crowd" id="crowdsvg" width="500" height="320" viewBox="0 0 500 320" aria-label="A crowd of traders"></svg>
+        <svg class="crowd" id="crowdsvg" width="500" height="330" viewBox="0 0 500 330" aria-label="A crowd of traders standing on a floor"></svg>
         <p class="cap"><b>Many traders</b> bet on tomorrow’s high temperature</p>
       </div>
       <svg class="arrow" data-step="2" viewBox="0 0 120 40" aria-hidden="true"><line x1="8" y1="20" x2="96" y2="20" stroke="#16181c" stroke-width="4"/><path d="M92 8 L112 20 L92 32 Z" fill="#16181c"/></svg>
@@ -140,26 +144,26 @@ Click 4: but if a single actor can set the price, the “wisdom of the crowd” 
 Why weather: it has an official answer (the NWS high), so we can measure exactly how wrong a faked price is.</aside>
   </section>
 
-  <section class="slide s3" data-steps="3" data-who="Sennet" data-sec="The testbed">
+  <section class="slide s3" data-bg="split" data-steps="3" data-who="Sennet" data-sec="The testbed">
     <h2>Same weather, two very different crowds</h2>
     <div class="pair">
       <div class="side" data-step="1">
         <h3>61-62°F <span>the busy contract</span></h3>
-        <div class="dots" id="dotsL" aria-label="746 dots, one per 100 contracts traded"></div>
+        <svg class="iso" id="isoL" aria-label="746 cubes, one per 100 contracts traded, nearly covering the floor"></svg>
         <p class="big">74,564 <span>contracts traded</span></p>
-        <div class="hours" id="hoursL" aria-label="Trades in 39 of 39 hours"></div>
+        <svg class="hrs" id="hoursL" aria-label="Trades in 39 of 39 hours"></svg>
         <p class="hl">Trades in 39 of 39 hours</p>
       </div>
       <div class="side" data-step="2">
         <h3>67°F or above <span>the thin contract</span></h3>
-        <div class="dots" id="dotsT" aria-label="71 dots, one per 100 contracts traded"></div>
+        <svg class="iso" id="isoT" aria-label="71 cubes, one per 100 contracts traded, on an almost empty floor"></svg>
         <p class="big">7,078 <span>contracts traded</span></p>
-        <div class="hours" id="hoursT" aria-label="Trades in 10 of 38 hours"></div>
+        <svg class="hrs" id="hoursT" aria-label="Trades in 10 of 38 hours"></svg>
         <p class="hl">Trades in 10 of 38 hours</p>
       </div>
     </div>
     <p class="callout" data-step="3">Ten times less trading, and silent most of the day.</p>
-    <aside>[Sennet, ~1 min] 3 clicks. One dot = 100 contracts traded.
+    <aside>[Sennet, ~1 min] 3 clicks. One cube = 100 contracts traded. Both floors are the same size.
 Click 1: the busy contract, 61-62°F. About 75 thousand contracts, and someone traded in every single hour.
 Click 2: the thin contract, 67°F or above. Same event, same day, same information, but about 7 thousand contracts and trades in only 10 of 38 hours.
 Click 3: that pairing is the whole design. Everything is held constant except how crowded the market is.
@@ -192,15 +196,48 @@ const TRADED_T = [1,0,1,0,0,0,0,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,1,1,0,0,
 
 // ---------- slide 2 crowd and slide 3 dot fields
 let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-$("crowdsvg").innerHTML = Array.from({ length: 54 }, (_, i) => {
-  const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 140;
-  return `<circle cx="${(250 + Math.cos(a) * r * 1.55).toFixed(1)}" cy="${(160 + Math.sin(a) * r).toFixed(1)}" r="${i === 7 ? 15 : 11}"${i === 7 ? ' class="me"' : ""}/>`;
-}).join("");
-const fill = (el, n) => el.innerHTML = Array.from({ length: n }, (_, i) => `<i style="--d:${Math.round(i * 900 / n)}"></i>`).join("");
-fill($("dotsL"), Math.round(74564 / 100)); fill($("dotsT"), Math.round(7078 / 100));
-$("hoursL").innerHTML = PRICE.map(() => '<i class="t"></i>').join("");
-$("hoursT").style.gridTemplateColumns = "repeat(38,1fr)";
-$("hoursT").innerHTML = TRADED_T.map(t => `<i${t ? ' class="t"' : ""}></i>`).join("");
+// 54 traders as pins standing on an elliptical floor, drawn back to front
+const pins = Array.from({ length: 54 }, (_, i) => { const a = rnd() * 6.283, r = Math.sqrt(rnd());
+  return { x: 250 + Math.cos(a) * r * 205, y: 210 + Math.sin(a) * r * 80, me: i === 7 }; }).sort((a, b) => a.y - b.y);
+$("crowdsvg").innerHTML = `<ellipse cx="250" cy="215" rx="240" ry="100" fill="#e7e9ec"/>` + pins.map(q =>
+  `<g class="pin${q.me ? " me" : ""}"><ellipse cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" rx="11" ry="4" fill="#cfd3d9"/>` +
+  `<rect class="b" x="${(q.x - 7).toFixed(1)}" y="${(q.y - 30).toFixed(1)}" width="14" height="30" rx="7"/>` +
+  `<circle class="h" cx="${q.x.toFixed(1)}" cy="${(q.y - 39).toFixed(1)}" r="8"/></g>`).join("");
+
+// slide 3: one cube per 100 contracts on two floors of identical size (dimetric projection keeps sizes honest)
+function isoField(el, n) {
+  const C = 30, Rw = 25, a = 12, b = 4.4, h = 9, ox = Rw * a + 4, oy = 4 + h, m = 0.16;
+  const P2 = (c, r) => [ox + (c - r) * a, oy + (c + r) * b];
+  const pts = (...xy) => xy.map(v => v.map(k => k.toFixed(1)).join(",")).join(" ");
+  const f = [P2(0, 0), P2(C, 0), P2(C, Rw), P2(0, Rw)];
+  let out = `<polygon points="${pts(...f)}" fill="#e7e9ec" stroke="#d3d6db" stroke-width="1.5"/>`;
+  const cells = [];
+  for (let k = 0; k < n; k++) cells.push([k % C, Math.floor(k / C)]); // fill from the back row forward
+  cells.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+  cells.forEach(([c, r], k) => {
+    const up = ([x, y]) => [x, y - h], T0 = P2(c + m, r + m), R0 = P2(c + 1 - m, r + m), B0 = P2(c + 1 - m, r + 1 - m), L0 = P2(c + m, r + 1 - m);
+    out += `<g class="cube" style="--d:${Math.round((c + r) * 16)}"><polygon points="${pts(up(T0), up(R0), up(B0), up(L0))}" fill="#5b616c"/>` +
+      `<polygon points="${pts(up(L0), up(B0), B0, L0)}" fill="#16181c"/>` +
+      `<polygon points="${pts(up(B0), up(R0), R0, B0)}" fill="#30343b"/></g>`;
+  });
+  const W = (C + Rw) * a + 8, H = (C + Rw) * b + h + 10;
+  el.setAttribute("viewBox", `0 0 ${W.toFixed(0)} ${H.toFixed(0)}`); el.innerHTML = out;
+}
+isoField($("isoL"), Math.round(74564 / 100)); isoField($("isoT"), Math.round(7078 / 100));
+
+// hour strips as blocks: a raised block for each hour with a trade, a flat tile for a silent hour
+function hourBlocks(el, flags) {
+  const n = flags.length, W = 780, gap = 4, w = (W - 12 - gap * (n - 1)) / n, dx = 8, dy = 8, base = 70;
+  let out = "";
+  flags.forEach((t, i) => {
+    const x = i * (w + gap), hh = t ? 44 : 6, y = base - hh, f = t ? "#16181c" : "#e1e4e8", top = t ? "#5b616c" : "#eef0f2", side = t ? "#30343b" : "#cfd3d9";
+    out += `<polygon points="${x},${y} ${x + dx},${y - dy} ${x + w + dx},${y - dy} ${x + w},${y}" fill="${top}"/>` +
+      `<polygon points="${x + w},${y} ${x + w + dx},${y - dy} ${x + w + dx},${base - dy} ${x + w},${base}" fill="${side}"/>` +
+      `<rect x="${x}" y="${y}" width="${w.toFixed(2)}" height="${hh}" fill="${f}"${t ? "" : ' stroke="#c4c9d0" stroke-width="1"'}/>`;
+  });
+  el.setAttribute("viewBox", `0 0 ${W} ${base + 2}`); el.innerHTML = out;
+}
+hourBlocks($("hoursL"), PRICE.map(() => 1)); hourBlocks($("hoursT"), TRADED_T);
 
 // ---------- slide 1: the crowd assembles into the real price line; an orange stretch gets tugged and heals
 const cv = $("crowd"), g = cv.getContext("2d");
@@ -214,7 +251,7 @@ const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.283 * rn
 for (let i = 0; i < N; i++) {
   const u = rnd(), loose = rnd() < 0.22;
   P.push({ u, ty: priceAt(u) + gauss() * (loose ? 6 : 1.6), tx: u + gauss() * (loose ? 0.006 : 0.002),
-    sx: rnd() * 1.2 - 0.1, sy: rnd() * 140 - 20, delay: rnd() * 0.5, r: loose ? 1.6 : 2.2, a: loose ? 0.35 : 0.85 });
+    sx: rnd() * 1.2 - 0.1, sy: rnd() * 140 - 20, delay: rnd() * 0.5, r: loose ? 1.6 : 2.2, a: loose ? 0.35 : 0.85, z: gauss() * (loose ? 90 : 22) });
 }
 const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const TUG_U = 13 / 38;
@@ -226,14 +263,60 @@ function drawCrowd(now) {
   for (const p of P) {
     const f = reduce ? 1 : ease((t / 2.6 - p.delay) / 0.6);
     const k = Math.exp(-(((p.u - TUG_U) / 0.07) ** 2)) * pulse;
-    const x = X(p.sx + (p.tx - p.sx) * f), y = Y(p.sy + (p.ty - p.sy) * f + k * 22);
+    const yaw = reduce ? -0.18 : -0.18 + Math.sin(t * 0.12) * 0.14, wx = X(p.sx + (p.tx - p.sx) * f) - W / 2, wz = p.z * d;
+    const rx = wx * Math.cos(yaw) - wz * Math.sin(yaw), rz = wx * Math.sin(yaw) + wz * Math.cos(yaw), q = 1500 * d / (1500 * d + rz);
+    const x = W / 2 + rx * q, y = H / 2 + (Y(p.sy + (p.ty - p.sy) * f + k * 22) - H / 2) * q;
     g.globalAlpha = p.a; g.fillStyle = k > 0.15 ? "#e2531f" : "#16181c";
-    g.beginPath(); g.arc(x, y, p.r * d * (k > 0.15 ? 1.15 : 1), 0, 6.283); g.fill();
+    g.beginPath(); g.arc(x, y, p.r * d * q * (k > 0.15 ? 1.15 : 1), 0, 6.283); g.fill();
   }
   g.globalAlpha = 1;
 }
+// Background: ~1,800 faint dots (the crowd) in 3D, drifting gently; each slide's data-bg rearranges them.
+const bgc = $("bgc"), bx = bgc.getContext("2d"), NB = 1400, BG = [];
+let morphAt = 0, bgShape = "";
+const SHAPES = {
+  mill: () => [rnd() * 1920, 160 + rnd() * 860, (rnd() - 0.5) * 700],
+  point: () => { const w = rnd() < 0.8 ? 26 : 110; return [1680 + gauss() * w, 330 + gauss() * w * 0.7, gauss() * w]; },
+  split: i => i % 10 ? [430 + gauss() * 260, 640 + gauss() * 170, gauss() * 200] : [1420 + gauss() * 300, 640 + gauss() * 190, gauss() * 220],
+  columns: i => { const c = i % 39; return [190 + c * 39.5 + gauss() * 3, 960 - rnd() * PRICE[c] * 6.5, gauss() * 30]; },
+  swirl: () => { const a = rnd() * 18.8, r = 30 + a * 22; return [1250 + Math.cos(a) * r, 600 + Math.sin(a) * r * 0.45, Math.sin(a) * r * 0.6]; },
+  streams: i => { const x = 120 + rnd() * 1680, s = i % 2 ? 1 : -1; return [x, 600 + s * Math.max(0, x - 700) * 0.16 + gauss() * 12, gauss() * 40]; },
+  piles: i => i % 50 ? (() => { const h = Math.sqrt(rnd()); return [1300 + (rnd() - 0.5) * 760 * (1 - h), 960 - h * 560, gauss() * 120 * (1 - h)]; })() : [560 + gauss() * 30, 950 - rnd() * 20, gauss() * 20],
+  grid: i => { const c = i % 100; return [1080 + (c % 10) * 62 + gauss() * 6, 300 + Math.floor(c / 10) * 62 + gauss() * 6, gauss() * 15]; },
+  rain: i => [180 + (i % 60) * 27, rnd() * 1080, gauss() * 60],
+  scan: () => [rnd() * 1920, 560 + gauss() * 36, gauss() * 120],
+  line: () => { const u = rnd(); return [150 + u * 1620, 930 - priceAt(u) * 7 + gauss() * 8, gauss() * 40]; },
+};
+for (let i = 0; i < NB; i++) { const [x, y, z] = SHAPES.mill(i); BG.push({ x, y, z, fx: x, fy: y, fz: z, tx: x, ty: y, tz: z, d: rnd() * 0.35, ph: rnd() * 6.283, r: 1.6 + rnd() * 1.6 }); }
+function setBg(name) {
+  if (name === bgShape || !SHAPES[name]) return; bgShape = name; morphAt = performance.now();
+  BG.forEach((b, i) => { b.fx = b.x; b.fy = b.y; b.fz = b.z; [b.tx, b.ty, b.tz] = SHAPES[name](i); });
+}
+let bgScale = 1;
+function drawBg(now) {
+  const d = Math.min(devicePixelRatio || 1, 2) * bgScale, t = now / 1000;
+  if (bgc.width !== Math.round(1920 * d)) { bgc.width = Math.round(1920 * d); bgc.height = Math.round(1080 * d); }
+  bx.setTransform(d, 0, 0, d, 0, 0); bx.clearRect(0, 0, 1920, 1080);
+  const yaw = reduce ? 0 : Math.sin(t * 0.05) * 0.16, cy = Math.cos(yaw), sy = Math.sin(yaw), fall = bgShape === "rain";
+  bx.fillStyle = "#8f96a1";
+  for (const b of BG) {
+    const k = reduce ? 1 : ease(((now - morphAt) / 1400 - b.d) / 0.7);
+    b.x = b.fx + (b.tx - b.fx) * k; b.y = b.fy + (b.ty - b.fy) * k; b.z = b.fz + (b.tz - b.fz) * k;
+    const w = reduce ? 0 : 7, X0 = b.x - 960 + Math.sin(t * 0.35 + b.ph) * w, Z0 = b.z + Math.cos(t * 0.3 + b.ph) * w;
+    let Y0 = b.y + Math.cos(t * 0.4 + b.ph * 1.7) * w;
+    if (fall && !reduce) Y0 = (Y0 + t * 60) % 1080;
+    const rx = X0 * cy - Z0 * sy, rz = X0 * sy + Z0 * cy, q = 1600 / (1600 + rz), X = 960 + rx * q, Y = 540 + (Y0 - 540) * q;
+    const quiet = Y < 260 ? 0.35 : 1;
+    bx.globalAlpha = 0.2 * quiet * Math.min(1, q);
+    bx.beginPath(); bx.arc(X, Y, b.r * q, 0, 6.283); bx.fill();
+  }
+  bx.globalAlpha = 1;
+}
 let raf = 0;
-function loop(now) { drawCrowd(now); raf = cur === 0 && !reduce ? requestAnimationFrame(loop) : 0; }
+function loop(now) {
+  if ($("black").hidden) { drawBg(now); if (cur === 0) drawCrowd(now); }
+  raf = reduce ? 0 : requestAnimationFrame(loop);
+}
 
 // ---------- deck engine: steps, slides, HUD, presenter sync
 const chan = "BroadcastChannel" in window ? new BroadcastChannel("fake-the-crowd-talk") : null;
@@ -244,7 +327,9 @@ function render(from) {
   $("who").innerHTML = `<b>${s.dataset.who}</b> / ${s.dataset.sec}`;
   $("pos").textContent = `${cur + 1} / ${slides.length}`;
   $("prog").style.width = `${(cur + (s.dataset.steps > 0 ? step / (+s.dataset.steps + 1) : 0)) / slides.length * 100}%`;
-  if (cur === 0) { if (from !== 0) { born = performance.now(); sizeCanvas(); } if (!raf) raf = requestAnimationFrame(loop); }
+  setBg(s.dataset.bg);
+  if (cur === 0 && from !== 0) { born = performance.now(); sizeCanvas(); }
+  if (!raf) raf = requestAnimationFrame(loop);
   if (presenter) {
     $("notes").textContent = s.querySelector("aside")?.textContent.trim() || "";
     $("pvwho").textContent = `${s.dataset.who}: ${s.dataset.sec}`;
@@ -271,7 +356,7 @@ let tx = null;
 addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
 addEventListener("touchend", e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) dx < 0 ? next() : prev(); tx = null; });
 
-function fit() { const v = $("view").getBoundingClientRect(); $("stage").style.setProperty("--s", Math.min(v.width / 1920, v.height / 1080)); if (cur === 0) sizeCanvas(); }
+function fit() { const v = $("view").getBoundingClientRect(); bgScale = Math.min(v.width / 1920, v.height / 1080); $("stage").style.setProperty("--s", bgScale); if (cur === 0) sizeCanvas(); if (reduce) requestAnimationFrame(loop); }
 addEventListener("resize", fit);
 
 if (presenter) {
