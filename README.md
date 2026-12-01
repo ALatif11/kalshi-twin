@@ -89,7 +89,8 @@ The main takeaways:
 - **The harm to traders runs the other way.** Almost no money changes hands on the thin contract, so the people hurt are the ones who *read* the price, not the ones who trade it. That is the cognitive-security point.
 - **False headlines move the liquid contract most,** because that is where headline-driven agents are active.
 - **Fairness:**
-  - On the liquid contract under the false headline, 82% of retail agents and 61% of news-driven agents end up worse off. The placebo rate is about 20%.
+  - On the liquid contract under the false headline, 82% of retail agents (placebo 20%) and 61% of news-driven agents (placebo 18%) end up worse off. By experience: 83% of novices vs 18% in the placebo.
+  - Across all groups the placebo harm rate runs 13-22% (`results/fairness_by_group.csv`).
   - Novices take the biggest losses in every liquid-contract attack.
 - **Reliability (honest weakness):**
   - The liquid twin follows the real price's shape, including the midday collapse, but sits about 25pp under it before noon and lags the crash by about an hour.
@@ -98,7 +99,7 @@ The main takeaways:
 - **Detector:**
   - It catches the thin-market pump and wash trades in every run.
   - It catches thin-market spoofing only 3 times in 10.
-  - On the liquid contract it raises about 9.5% false alarms per hour.
+  - On the liquid contract it raises about 9.5% false alarms per hour in clean runs (6.8-9.1% outside the attack window in attacked runs; `results/detector_eval.csv`).
 
 - **LLM agents:** in a small pilot (Qwen 2.5 1.5B, one seed), a prompt-injection headline sent the busy contract from 35c to 95c, with 100% of orders being buys. Rule-based agents ignored it. See `LLM_PILOT.md`.
 

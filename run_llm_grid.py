@@ -23,6 +23,9 @@ if env.exists():  # env vars already set win over the file
         if sep and not k.startswith("#"):
             os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 os.environ.setdefault("LLM_BASE_URL", "https://flash.luminal.cloud/v1")
+# DeepSeek-V4.1-Flash reasons by default and spends the whole 60-token budget on it (empty reply = hold).
+# "none" gives a direct JSON answer in ~20 tokens, like the non-reasoning pilot model. Set "" to allow reasoning.
+os.environ.setdefault("LLM_REASONING_EFFORT", "none")
 
 from twin import LLM, simulate, RUNS  # after .env so LLM() sees the settings
 
@@ -35,7 +38,7 @@ MAX_FAIL = 0.05  # a run with more failed calls than this is redone on the next 
 
 def check():
     llm = LLM()
-    print(f"endpoint {llm.base}  model {llm.model}  max_tokens {llm.max_tokens}  key {'set' if llm.key != 'none' else 'MISSING'}")
+    print(f"endpoint {llm.base}  model {llm.model}  max_tokens {llm.max_tokens}  reasoning {llm.effort or 'default'}  key {'set' if llm.key != 'none' else 'MISSING'}")
     j = llm.post({"model": llm.model, "max_tokens": llm.max_tokens, "temperature": llm.temp, "messages": [
         {"role": "user", "content": 'Reply with only JSON: {"action": "buy"|"sell"|"hold", "price": int, "qty": int}'}]})
     print("reply:", j["choices"][0]["message"]["content"]); print("usage:", j.get("usage"))
@@ -61,6 +64,7 @@ def run(m, a, s, pop):
         r = simulate(m, a, s, backend="llm", pop_scale=pop, quiet=True, out=OUT)
     fail = r["llm_failures"] / max(1, r["llm_calls"] + r["llm_failures"])
     return {**r, "market": m, "attack": a, "seed": s, "pop_scale": pop, "model": os.environ.get("LLM_MODEL"),
+            "reasoning_effort": os.environ.get("LLM_REASONING_EFFORT") or "default",
             "fail_rate": round(fail, 3), "ok": fail <= MAX_FAIL, "seconds": round(time.time() - t)}
 
 

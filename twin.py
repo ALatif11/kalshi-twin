@@ -182,11 +182,14 @@ class LLM:
         self.model = os.environ.get("LLM_MODEL", "llama3.1:8b")
         self.temp = float(os.environ.get("LLM_TEMPERATURE", "0.7"))
         self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "60"))
+        self.effort = os.environ.get("LLM_REASONING_EFFORT")  # "none" stops reasoning models spending max_tokens on thinking
         self.http = requests.Session()  # keep-alive: one TLS handshake per run, not per call
         self.calls = self.tok_in = self.tok_out = self.failures = 0
 
     def post(self, body):
         """POST with retries on rate limits, server errors and timeouts (cloud endpoints throttle)."""
+        if self.effort:
+            body = {**body, "reasoning_effort": self.effort}
         for i in range(5):
             try:
                 r = self.http.post(f"{self.base}/chat/completions", timeout=60, json=body,
