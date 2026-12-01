@@ -68,7 +68,12 @@ def done_runs():
     return out
 
 
+STOP_AT = None  # epoch seconds; runs not started by then are skipped so a chunk ends cleanly
+
+
 def run(m, a, s, pop):
+    if STOP_AT and time.time() > STOP_AT:
+        return None
     t = time.time()
     if a == "placebo":  # 1-contract buy, no push: measures how far two paired LLM runs drift apart by chance
         r = simulate(m, "whale_pump", s, backend="llm", attack_size=5, attack_push=0, pop_scale=pop, quiet=True,
@@ -90,9 +95,11 @@ def main():
     ap.add_argument("--pop-scale", type=float, default=1.0)
     ap.add_argument("--reasoning", help='reasoning effort: "none" (default) or "default" to let the model reason')
     ap.add_argument("--max-tokens", type=int, help="override LLM_MAX_TOKENS (use 200 with --reasoning default)")
+    ap.add_argument("--stop-at", type=float, help="epoch seconds: start no new run after this (for time-boxed chunks)")
     ap.add_argument("--workers", type=int, default=4, help="runs in parallel (each run is sequential inside)")
     a = ap.parse_args()
-    global EFFORT, OUT
+    global EFFORT, OUT, STOP_AT
+    STOP_AT = a.stop_at
     if a.reasoning:
         os.environ["LLM_REASONING_EFFORT"] = a.reasoning
         EFFORT, OUT = a.reasoning, out_dir(a.reasoning)
@@ -115,6 +122,8 @@ def main():
                 r = f.result()
             except Exception:
                 print(f"[{i}/{len(jobs)}] CRASH {j}\n{traceback.format_exc()}", flush=True)
+                continue
+            if r is None:  # past --stop-at
                 continue
             with lock, open(LOG, "a") as fh:
                 fh.write(json.dumps(r) + "\n")
