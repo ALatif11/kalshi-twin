@@ -1,0 +1,12 @@
+public_utc,fc_high_f,fc_sd_f,source_url
+2026-11-09T02:00:00+00:00,61.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-09T08:00:00+00:00,61.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-09T14:00:00+00:00,61.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-09T20:00:00+00:00,60.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-10T02:00:00+00:00,60.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-10T08:00:00+00:00,60.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-10T14:00:00+00:00,61.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-10T20:00:00+00:00,61.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-11T02:00:00+00:00,61.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-11T08:00:00+00:00,62.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z
+2026-11-11T14:00:00+00:00,62.0,2.0,https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z

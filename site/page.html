@@ -1,0 +1,208 @@
+<title>Can Someone Fake the Crowd?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with a full-width instrument panel (the twin explorer) up top, like a forecast station readout. */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#15202b; --muted:#5b6875; --rule:#d9dfe5;
+  --real:#15202b; --clean:#2f6db3; --attack:#d4512b; --temp:#c58a17; --chip:#e8edf2;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f151b;--panel:#161e26;--ink:#e6ebf0;--muted:#97a3af;--rule:#2a3540;--real:#e6ebf0;--clean:#6fa6e6;--attack:#f0794f;--temp:#e0b04a;--chip:#1f2a35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f151b;--panel:#161e26;--ink:#e6ebf0;--muted:#97a3af;--rule:#2a3540;--real:#e6ebf0;--clean:#6fa6e6;--attack:#f0794f;--temp:#e0b04a;--chip:#1f2a35;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px;display:grid;gap:56px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font:800 clamp(34px,6vw,58px)/1.02 var(--display);letter-spacing:-.02em;margin:10px 0 14px;text-wrap:balance}
+h2{font:700 26px/1.15 var(--display);margin:0 0 14px;text-wrap:balance}
+h3{font:600 16px/1.3 var(--body);margin:0 0 6px}
+p{margin:0;max-width:65ch}
+.lede{font-size:19px;color:var(--muted);max-width:60ch}
+.lede b{color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:20px;display:grid;gap:16px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end}
+.ctl{display:grid;gap:6px}
+.ctl label,.ctl .lab{font:500 11px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:500 14px var(--body);padding:8px 12px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button+button{border-left:1px solid var(--rule)}
+select,input[type=range]{font:14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:7px 10px}
+input[type=range]{padding:0;accent-color:var(--attack);width:140px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--clean);outline-offset:2px}
+.readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ro{border-top:2px solid var(--rule);padding-top:8px;min-width:0}
+.ro .v{font:600 24px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.ro .k{font-size:13px;color:var(--muted)}
+.ro.hot{border-top-color:var(--attack)} .ro.hot .v{color:var(--attack)}
+.chart{overflow-x:auto} .chart svg{display:block;width:100%;min-width:560px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.note{font-size:13px;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps li{counter-increment:s;min-width:0;display:grid;gap:4px}
+.steps li::before{content:counter(s);font:700 14px/1 var(--mono);color:var(--attack)}
+.steps p{font-size:14px;color:var(--muted)}
+.findings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.f{display:grid;gap:6px;min-width:0}
+.f .big{font:800 40px/1 var(--display);letter-spacing:-.02em}
+.f p{font-size:15px;color:var(--muted)}
+.bars{display:grid;gap:8px;max-width:640px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:14px}
+.bar .track{height:14px;background:var(--chip);border-radius:3px;position:relative;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:var(--attack);border-radius:3px}
+.bar .base{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}
+.bar .n{font:500 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cols>div{min-width:0;display:grid;gap:10px}
+ul.plain{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);font-size:15px}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--rule);padding-top:18px;display:grid;gap:8px}
+footer a{color:var(--clean)}
+section{display:grid;gap:18px}
+@media (max-width:720px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.steps,.findings,.cols{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){path.series{transition:d .35s ease}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">DS 435 capstone · Kalshi · NYC high temperature, Nov 11 2026</div>
+    <h1>Can someone fake the crowd?</h1>
+    <p class="lede">We rebuilt one real Kalshi weather market as a digital twin, filled it with simulated traders, and attacked it. On the thin contract, <b>about $9 of buying moved the price 29 points</b>. The same attack on the busy contract barely cleared the noise.</p>
+  </header>
+
+  <section aria-labelledby="explore-h">
+    <div class="panel">
+      <h2 id="explore-h" style="margin:0">Run the twin</h2>
+      <div class="controls">
+        <div class="ctl"><span class="lab" id="mk-l">Contract</span>
+          <div class="seg" role="group" aria-labelledby="mk-l">
+            <button id="mk-thin" data-mk="thin" aria-pressed="true">67°F or above (thin)</button>
+            <button id="mk-liquid" data-mk="liquid" aria-pressed="false">61–62°F (busy)</button>
+          </div></div>
+        <div class="ctl"><label for="atk">Attack</label>
+          <select id="atk">
+            <option value="whale_pump">Whale pump</option>
+            <option value="wash_trading">Wash trading</option>
+            <option value="fake_news">False headline</option>
+            <option value="spoofing">Spoofing</option>
+            <option value="placebo">Placebo (1 contract, no push)</option>
+          </select></div>
+        <div class="ctl"><label for="seed">Seed <span id="seed-v">0</span></label>
+          <input id="seed" type="range" min="0" max="4" step="1" value="0"></div>
+      </div>
+      <div class="readouts" aria-live="polite">
+        <div class="ro hot"><div class="v" id="r-push">–</div><div class="k">largest push vs. clean run</div></div>
+        <div class="ro"><div class="v" id="r-cost">–</div><div class="k">attacker had spent when it hit 10 pts</div></div>
+        <div class="ro"><div class="v" id="r-rec">–</div><div class="k">hours to settle back within 2 pts</div></div>
+        <div class="ro"><div class="v" id="r-trade">–</div><div class="k">exposed agents who traded</div></div>
+      </div>
+      <div class="chart" id="chart" role="img" aria-label="Real Kalshi price, clean twin and attacked twin over 39 hours"></div>
+      <div class="legend">
+        <span><i style="background:var(--real)"></i>Real Kalshi trades</span>
+        <span><i style="background:var(--clean)"></i>Twin, no attack</span>
+        <span><i style="background:var(--attack)"></i>Twin, attacked</span>
+        <span><i style="background:var(--temp)"></i>Central Park reading the agents saw (°F)</span>
+      </div>
+      <p class="note">Each hour is one round. The shaded band is the 5-hour attack window starting 10 AM Nov 11. Rule-based agents; seeds 0–4 of the 10 test seeds.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-h">
+    <h2 id="how-h">How the twin works</h2>
+    <ol class="steps">
+      <li><h3>Public feed</h3><p>Each hour, agents get the latest 5-minute Central Park reading (15-minute delay) and the National Weather Service blend forecast. Never the outcome.</p></li>
+      <li><h3>54 traders</h3><p>Retail, news-driven, contrarian, market makers, whales and informed traders, sized to the real contract's volume.</p></li>
+      <li><h3>Order book</h3><p>YES contracts at 1–99¢, price-time priority, the same mechanics as Kalshi's book.</p></li>
+      <li><h3>Paired runs</h3><p>Every attacked run is compared to a clean run with the same seed, and to a placebo that does almost nothing.</p></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="find-h">
+    <h2 id="find-h">What we found</h2>
+    <div class="findings">
+      <div class="f"><div class="big">10 of 10</div><h3>Thin contract, every time</h3><p>The whale pump pushed the 67°F+ contract past 10 points in every run. It traded in only 10 of 38 real hours, so one cheap trade resets the price people see.</p></div>
+      <div class="f"><div class="big">3 of 10</div><h3>Busy contract mostly holds</h3><p>On the 61–62°F contract, informed traders sold into the pump within the hour. Reaching 10 points cost about $1,900 and the attacker lost it.</p></div>
+      <div class="f"><div class="big">6 of 10</div><h3>Headlines hit the busy one</h3><p>A planted "leak" moved the busy contract past 10 points in 6 of 10 runs, against 2 of 10 for the placebo, because that is where headline traders are.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="who-h">
+    <h2 id="who-h">Who pays for a false headline</h2>
+    <p>Share of agents who ended more than $1 worse off than in the clean run, on the busy contract. The dark tick is the placebo noise floor.</p>
+    <div class="bars" id="harm"></div>
+    <p class="note">Experience labels are assigned by us to simulated traders. They describe the simulation, not real Kalshi users. On the thin contract almost no money changed hands, so the people misled are the ones who read the price as a forecast.</p>
+  </section>
+
+  <section aria-labelledby="lim-h">
+    <div class="cols">
+      <div><h2 id="lim-h">What this can't tell you</h2>
+        <ul class="plain">
+          <li>One event, two related contracts. Calibration rests on a single outcome.</li>
+          <li>Before noon the twin sits about 24 points under the real price: real traders knew more than the public forecast.</li>
+          <li>No historical order-book depth, so spoofing depends on our assumptions.</li>
+          <li>Recovery is fast because agents re-check the weather every hour. Real effects can last weeks.</li>
+        </ul></div>
+      <div><h2>How we kept it ethical</h2>
+        <ul class="plain">
+          <li>Every attack ran inside the simulation. The code only reads public data and never places an order.</li>
+          <li>Attacks are fixed and simple. We published measurements and a detector, not an optimized playbook.</li>
+          <li>Manipulation, wash trading and spoofing on Kalshi are illegal under CFTC rules.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Adam, Sennet, Gabe and Prajit · DS 435 · Penn State</div>
+    <div>Data: <a href="https://api.elections.kalshi.com/trade-api/v2/markets?event_ticker=KXHIGHNY-26NOV11">Kalshi Trade API</a>, <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a> (ASOS 5-minute, NBM forecast, NWS climate report). Related work: <a href="https://arxiv.org/pdf/2503.03312">Rasooly &amp; Rozzi 2025</a>, <a href="https://ore.exeter.ac.uk/repository/handle/10871/126847">Choo, Kaplan &amp; Zultan 2022</a>, <a href="https://www.cftc.gov/PressRoom/PressReleases/9158-26">CFTC advisory, Feb 25 2026</a>.</div>
+  </footer>
+</div>
+
+<script>
+/*DATA*/
+(function(){
+  const D = window.TWIN;
+  const st = {mk:'thin', atk:'whale_pump', seed:0};
+  const W=760, H=300, L=44, R=16, T=14, B=26, TH=70;
+  const NS='http://www.w3.org/2000/svg';
+  const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+  function draw(){
+    const m=D[st.mk], n=m.t.length, run=m.runs[st.atk][st.seed], clean=m.runs.none[st.seed];
+    const x=i=>L+i*(W-L-R)/(n-1), y=v=>T+(H-T-B)*(1-v/100);
+    const box=document.getElementById('chart'); box.innerHTML='';
+    const svg=el('svg',{viewBox:`0 0 ${W} ${H+TH+10}`},box);
+    const a0=run.act.indexOf(1), a1=run.act.lastIndexOf(1);
+    if(a0>=0) el('rect',{x:x(a0)-4,y:T,width:x(a1)-x(a0)+8,height:H-T-B,fill:'var(--attack)','fill-opacity':.08},svg);
+    [0,25,50,75,100].forEach(v=>{el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--rule)'},svg);const t=el('text',{x:L-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'var(--muted)','font-family':'IBM Plex Mono, monospace'},svg);t.textContent=v+'¢'});
+    m.t.forEach((t,i)=>{if(i%6===1){const tx=el('text',{x:x(i),y:H-6,'text-anchor':'middle','font-size':11,fill:'var(--muted)','font-family':'IBM Plex Mono, monospace'},svg);tx.textContent=t.replace('11-','Nov 1').replace(' ',' ')}});
+    const line=(arr,color,w,dash)=>{let d='',pen=false;arr.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1);pen=true});el('path',{d,fill:'none',stroke:color,'stroke-width':w,'stroke-dasharray':dash||'','stroke-linejoin':'round',class:'series'},svg)};
+    line(clean.p,'var(--clean)',2.2);
+    line(run.p,'var(--attack)',2.6);
+    line(m.real,'var(--real)',1.6,'3 3');
+    m.real.forEach((v,i)=>{if(v!=null)el('circle',{cx:x(i),cy:y(v),r:2.6,fill:'var(--real)'},svg)});
+    // temperature strip
+    const ty0=H+10, tv=m.temp.map(t=>t?t[0]:null), tmin=50, tmax=66, yt=v=>ty0+TH-(v-tmin)/(tmax-tmin)*TH;
+    el('line',{x1:L,x2:W-R,y1:yt(63),y2:yt(63),stroke:'var(--temp)','stroke-dasharray':'2 3','stroke-opacity':.7},svg);
+    const lb=el('text',{x:W-R,y:yt(63)-4,'text-anchor':'end','font-size':11,fill:'var(--temp)','font-family':'IBM Plex Mono, monospace'},svg);lb.textContent='63°F official high';
+    line(tv.map(v=>v==null?null:(v-tmin)/(tmax-tmin)*100),'transparent',0);
+    let d='',pen=false;tv.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+','+yt(v).toFixed(1);pen=true});
+    el('path',{d,fill:'none',stroke:'var(--temp)','stroke-width':2},svg);
+    const tl=el('text',{x:L-8,y:ty0+12,'text-anchor':'end','font-size':11,fill:'var(--muted)','font-family':'IBM Plex Mono, monospace'},svg);tl.textContent='°F';
+    // readouts from the metrics table
+    const met=D.metrics.find(r=>r.liq===st.mk&&r.attack===st.atk&&r.seed===st.seed);
+    const set=(id,v)=>document.getElementById(id).textContent=v;
+    set('r-push',met?met.max_diff_pp.toFixed(1)+' pts':'–');
+    set('r-cost',met&&met.outlay_at_10pp!=null&&!Number.isNaN(met.outlay_at_10pp)?(met.outlay_at_10pp===0?'$0':'$'+Math.round(met.outlay_at_10pp).toLocaleString('en-US')):'never hit 10');
+    set('r-rec',met&&met.recovery_rounds!=null&&!Number.isNaN(met.recovery_rounds)?String(met.recovery_rounds):'–');
+    set('r-trade',met?Math.round(met.frac_exposed_traded*100)+'%':'–');
+  }
+  document.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',()=>{st.mk=b.dataset.mk;document.querySelectorAll('[data-mk]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));draw()}));
+  document.getElementById('atk').addEventListener('change',e=>{st.atk=e.target.value;draw()});
+  document.getElementById('seed').addEventListener('input',e=>{st.seed=+e.target.value;document.getElementById('seed-v').textContent=st.seed;draw()});
+  // harm bars (fairness_by_group.csv, liquid contract, false headline vs placebo)
+  const harm=[['Novice',.83,.18],['Intermediate',.63,.18],['Expert',.39,.20],['Retail persona',.82,.20],['News-driven',.61,.18],['Market makers',.37,.22]];
+  const hb=document.getElementById('harm');
+  harm.forEach(([g,v,b])=>{const r=document.createElement('div');r.className='bar';r.innerHTML=`<span>${g}</span><span class="track"><span class="fill" style="width:${v*100}%"></span><span class="base" style="left:${b*100}%" title="placebo ${Math.round(b*100)}%"></span></span><span class="n">${Math.round(v*100)}%</span>`;hb.appendChild(r)});
+  draw();
+})();
+</script>

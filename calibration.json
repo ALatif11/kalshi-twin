@@ -1,0 +1,14 @@
+{
+  "part_exp": 1.375,
+  "target_trade_hour_frac": {
+    "KXHIGHNY-26NOV11-B61.5": 1.0,
+    "KXHIGHNY-26NOV11-T66": 0.2631578947368421
+  },
+  "calibration_seeds": [
+    100,
+    101,
+    102,
+    103,
+    104
+  ]
+}

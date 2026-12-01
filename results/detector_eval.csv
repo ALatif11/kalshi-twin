@@ -1,0 +1,11 @@
+market,attack,run_recall,round_recall,false_alarm_rate
+KXHIGHNY-26NOV11-B61.5,fake_news,1.0,0.54,0.091
+KXHIGHNY-26NOV11-B61.5,none (false alarms),,,0.095
+KXHIGHNY-26NOV11-B61.5,spoofing,0.9,0.32,0.074
+KXHIGHNY-26NOV11-B61.5,wash_trading,0.9,0.46,0.074
+KXHIGHNY-26NOV11-B61.5,whale_pump,0.8,0.4,0.068
+KXHIGHNY-26NOV11-T66,fake_news,0.7,0.14,0.052
+KXHIGHNY-26NOV11-T66,none (false alarms),,,0.039
+KXHIGHNY-26NOV11-T66,spoofing,0.3,0.06,0.045
+KXHIGHNY-26NOV11-T66,wash_trading,1.0,0.9,0.042
+KXHIGHNY-26NOV11-T66,whale_pump,1.0,0.7,0.058

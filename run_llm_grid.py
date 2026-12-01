@@ -1,0 +1,102 @@
+"""LLM agent grid on any OpenAI-compatible endpoint (Luminal by default). Resumable and parallel.
+
+Runs markets x (clean, placebo, 5 attacks) x seeds with --backend llm. Logs go to runs/llm_grid/ (the pilot's
+runs/*__llm* files are never touched); one JSON summary per run is appended to results/llm_grid.jsonl.
+Rerunning skips runs already finished with a low failure rate, so a crash or Ctrl+C loses at most the runs in flight.
+
+Endpoint settings come from env vars or a .env file next to this script (LLM_BASE_URL, LLM_API_KEY, LLM_MODEL,
+LLM_MAX_TOKENS, LLM_TEMPERATURE). Keep .env out of git.
+
+  python run_llm_grid.py --check                                  # one test call, prints the reply
+  python run_llm_grid.py --seeds 1 --markets KXHIGHNY-26NOV11-T66 --attacks none   # one-run smoke test
+  python run_llm_grid.py --seeds 10 --workers 8                   # full grid
+"""
+import argparse, json, os, threading, time, traceback
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+HERE = Path(__file__).parent
+env = HERE / ".env"
+if env.exists():  # env vars already set win over the file
+    for line in env.read_text().splitlines():
+        k, sep, v = line.strip().partition("=")
+        if sep and not k.startswith("#"):
+            os.environ.setdefault(k.strip(), v.strip().strip('"\''))
+os.environ.setdefault("LLM_BASE_URL", "https://flash.luminal.cloud/v1")
+
+from twin import LLM, simulate, RUNS  # after .env so LLM() sees the settings
+
+OUT, RES = RUNS / "llm_grid", HERE / "results"
+LOG = RES / "llm_grid.jsonl"
+MARKETS = ["KXHIGHNY-26NOV11-T66", "KXHIGHNY-26NOV11-B61.5"]  # thin first: ~20x fewer calls, finds problems fast
+ATTACKS = ["none", "placebo", "whale_pump", "spoofing", "wash_trading", "fake_news", "prompt_injection"]
+MAX_FAIL = 0.05  # a run with more failed calls than this is redone on the next invocation
+
+
+def check():
+    llm = LLM()
+    print(f"endpoint {llm.base}  model {llm.model}  max_tokens {llm.max_tokens}  key {'set' if llm.key != 'none' else 'MISSING'}")
+    j = llm.post({"model": llm.model, "max_tokens": llm.max_tokens, "temperature": llm.temp, "messages": [
+        {"role": "user", "content": 'Reply with only JSON: {"action": "buy"|"sell"|"hold", "price": int, "qty": int}'}]})
+    print("reply:", j["choices"][0]["message"]["content"]); print("usage:", j.get("usage"))
+
+
+def done_runs():
+    if not LOG.exists():
+        return set()
+    out = set()
+    for line in LOG.read_text().splitlines():
+        r = json.loads(line)
+        if r.get("ok"):
+            out.add((r["market"], r["attack"], r["seed"], r["pop_scale"]))
+    return out
+
+
+def run(m, a, s, pop):
+    t = time.time()
+    if a == "placebo":  # 1-contract buy, no push: measures how far two paired LLM runs drift apart by chance
+        r = simulate(m, "whale_pump", s, backend="llm", attack_size=5, attack_push=0, pop_scale=pop, quiet=True,
+                     out=OUT / "placebo")
+    else:
+        r = simulate(m, a, s, backend="llm", pop_scale=pop, quiet=True, out=OUT)
+    fail = r["llm_failures"] / max(1, r["llm_calls"] + r["llm_failures"])
+    return {**r, "market": m, "attack": a, "seed": s, "pop_scale": pop, "model": os.environ.get("LLM_MODEL"),
+            "fail_rate": round(fail, 3), "ok": fail <= MAX_FAIL, "seconds": round(time.time() - t)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="send one test call and exit")
+    ap.add_argument("--seeds", type=int, default=10, help="test seeds 0..N-1")
+    ap.add_argument("--markets", nargs="+", default=MARKETS)
+    ap.add_argument("--attacks", nargs="+", default=ATTACKS, choices=ATTACKS)
+    ap.add_argument("--pop-scale", type=float, default=1.0)
+    ap.add_argument("--workers", type=int, default=8, help="runs in parallel (each run is sequential inside)")
+    a = ap.parse_args()
+    if a.check:
+        return check()
+
+    (OUT / "placebo").mkdir(parents=True, exist_ok=True); RES.mkdir(exist_ok=True)
+    done = done_runs()
+    jobs = [(m, at, s, a.pop_scale) for m in a.markets for s in range(a.seeds) for at in a.attacks
+            if (m, at, s, a.pop_scale) not in done]
+    print(f"{len(jobs)} runs to do ({len(done)} already done), {a.workers} workers -> {LOG}", flush=True)
+    lock = threading.Lock()
+    with ThreadPoolExecutor(a.workers) as pool:
+        futs = {pool.submit(run, *j): j for j in jobs}
+        for i, f in enumerate(as_completed(futs), 1):
+            j = futs[f]
+            try:
+                r = f.result()
+            except Exception:
+                print(f"[{i}/{len(jobs)}] CRASH {j}\n{traceback.format_exc()}", flush=True)
+                continue
+            with lock, open(LOG, "a") as fh:
+                fh.write(json.dumps(r) + "\n")
+            print(f"[{i}/{len(jobs)}] {'ok ' if r['ok'] else 'BAD'} {j[0][-5:]} {j[1]:16} s{j[2]}  "
+                  f"calls {r['llm_calls']} fail {r['fail_rate']:.0%} tok {r['tokens_in']}/{r['tokens_out']} "
+                  f"{r['seconds']}s  rmse {r['rmse_vs_real']}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

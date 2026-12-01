@@ -1,0 +1,23 @@
+{
+  "ticker": "KXHIGHNY-26NOV11-T66",
+  "event_ticker": "KXHIGHNY-26NOV11",
+  "title": "Will the maximum temperature be >66\u00b0 on Nov 11, 2026?",
+  "yes_sub_title": "67\u00b0 or above",
+  "result": "no",
+  "open_time": "2026-11-10T15:00:00Z",
+  "close_time": "2026-11-12T06:00:00Z",
+  "volume_fp": "7078.05",
+  "rules_primary": "If the maximum temperature recorded at New York City (CLINYC) for Nov 11, 2026, is greater than 66\u00b0 fahrenheit according to The Weather Company, then the market resolves to Yes.",
+  "bracket_f": [
+    67.0,
+    200.0
+  ],
+  "weather_station": "NYC",
+  "weather_source": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos1min.py?station=NYC&vars=tmpf&sample=5min&what=download&tz=America%2FNew_York&sts=2026-11-11T05%3A00Z&ets=2026-11-12T05%3A00Z",
+  "obs_delay_min": 15,
+  "forecast_source": "https://mesonet.agron.iastate.edu/cgi-bin/request/mos.py?station=KNYC&model=NBS&format=csv&sts=2026-11-09T00%3A00Z&ets=2026-11-11T20%3A00Z",
+  "source_url": "https://api.elections.kalshi.com/trade-api/v2/markets/KXHIGHNY-26NOV11-T66",
+  "fetched_at": "2026-11-28T12:25:15.428252+00:00",
+  "n_rounds": 38,
+  "n_traded": 10
+}

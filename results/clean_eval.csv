@@ -1,0 +1,3 @@
+liquidity,rmse,rmse_sd,n_matched,brier_twin,brier_real
+liquid (61-62F),21.248,0.3097,39,0.0014,0.0001
+thin (67F+),2.935,1.5393,10,0.0029,0.0001
