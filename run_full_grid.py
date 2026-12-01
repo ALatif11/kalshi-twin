@@ -15,7 +15,9 @@ from twin import LLM
 T, L = "KXHIGHNY-26NOV11-T66", "KXHIGHNY-26NOV11-B61.5"
 INFO = ["none", "placebo", "fake_news", "prompt_injection"]
 workers = str(3 * len(LLM().keys))  # enough requests in flight to keep every key busy
-REASON = ["--reasoning", "default", "--max-tokens", "200"]
+# "low" effort: ~180-330 output tokens per decision, always finishes. "default" reasoned 250-450 tokens and sometimes
+# ran past 2,000 without answering; with a 200-token cap ~47% of its calls came back empty (measured Dec 1).
+REASON = ["--reasoning", "low", "--max-tokens", "600"]
 STAGES = [
     ("thin, all attacks", ["--seeds", "10", "--markets", T]),
     ("thin, reasoning on", REASON + ["--seeds", "3", "--markets", T, "--attacks", *INFO]),
