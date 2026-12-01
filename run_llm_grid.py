@@ -10,7 +10,7 @@ LLM_MAX_TOKENS, LLM_TEMPERATURE). Keep .env out of git.
   python run_llm_grid.py --check                                  # one test call, prints the reply
   python run_llm_grid.py --seeds 1 --markets KXHIGHNY-26NOV11-T66 --attacks none   # one-run smoke test
   python run_llm_grid.py --seeds 10 --workers 8                   # full grid
-  LLM_REASONING_EFFORT=default LLM_MAX_TOKENS=200 python run_llm_grid.py --seeds 3 --attacks none placebo fake_news prompt_injection
+  python run_llm_grid.py --reasoning default --max-tokens 200 --seeds 3 --attacks none placebo fake_news prompt_injection
                                                                   # reasoning comparison -> runs/llm_grid_reasoning_default/
 """
 import argparse, json, os, threading, time, traceback
@@ -88,8 +88,16 @@ def main():
     ap.add_argument("--markets", nargs="+", default=MARKETS)
     ap.add_argument("--attacks", nargs="+", default=ATTACKS, choices=ATTACKS)
     ap.add_argument("--pop-scale", type=float, default=1.0)
+    ap.add_argument("--reasoning", help='reasoning effort: "none" (default) or "default" to let the model reason')
+    ap.add_argument("--max-tokens", type=int, help="override LLM_MAX_TOKENS (use 200 with --reasoning default)")
     ap.add_argument("--workers", type=int, default=4, help="runs in parallel (each run is sequential inside)")
     a = ap.parse_args()
+    global EFFORT, OUT
+    if a.reasoning:
+        os.environ["LLM_REASONING_EFFORT"] = a.reasoning
+        EFFORT, OUT = a.reasoning, out_dir(a.reasoning)
+    if a.max_tokens:
+        os.environ["LLM_MAX_TOKENS"] = str(a.max_tokens)
     if a.check:
         return check()
 
