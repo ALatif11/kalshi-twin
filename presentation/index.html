@@ -351,12 +351,12 @@ Coins and columns are drawn to scale: one coin = $9, push columns in price point
 
   <section class="slide" data-bg="pair" data-field="#e4f0e8" data-steps="3" data-who="Adam" data-sec="All attacks">
     <h2>Each attack hits the two markets differently</h2>
-    <svg class="figsvg" id="dumb" viewBox="0 0 1640 560" aria-label="Largest push per attack. Whale pump: busy 8.5, thin 28.7. Wash trading: busy 9.1, thin 17.4. False headline: busy 12.4, thin 7.9. Spoofing: busy 7.3, thin 4.5. Placebo noise floor up to 3.9 points."></svg>
-    <p class="punch2" data-step="3">Thin market: trading attacks win. Busy market: the fake story wins.</p>
-    <aside>[Adam, ~1 min] 3 clicks. Largest push vs the paired clean run, mean of 10 seeds.
-Click 1, busy contract (filled dots): false headline 12.4, wash 9.1, pump 8.5, spoofing 7.3.
-Click 2, thin contract (rings): pump 28.7, wash 17.4, headline 7.9, spoofing 4.5.
-Click 3: the shaded band is the placebo noise floor (2.5 busy, 3.9 thin). Everything clears it except spoofing on the thin contract: nobody is there to be fooled by fake depth.
+    <svg class="figsvg" id="dumb" viewBox="0 0 1640 560" aria-label="Two bar charts on the same scale. Busy contract: false headline 12.4 points is the biggest push, then wash trading 9.1, whale pump 8.5, spoofing 7.3; noise floor 2.5. Thin contract: whale pump 28.7 is the biggest, then wash trading 17.4, false headline 7.9, spoofing 4.5; noise floor 3.9."></svg>
+    <p class="punch2" data-step="3">Busy market: the fake story wins. Thin market: a few dollars of buying wins.</p>
+    <aside>[Adam, ~1 min] 3 clicks. Each bar = largest push vs the paired clean run, mean of 10 seeds. Same scale on both sides.
+Click 1, busy contract: false headline 12.4, wash 9.1, pump 8.5, spoofing 7.3.
+Click 2, thin contract: pump 28.7, wash 17.4, headline 7.9, spoofing 4.5.
+Click 3: the winner on each side turns orange, and the dashed line is the placebo noise floor (2.5 busy, 3.9 thin). Everything clears it except spoofing on the thin contract, barely: nobody is there to be fooled by fake depth.
 Headline-driven traders are active on the busy contract, which is why the fake story does most there. Runs reaching 10 points: pump 10/10 thin vs 3/10 busy; wash 10/10 vs 5/10; headline 3/10 vs 6/10; spoofing 0/10 vs 4/10.</aside>
   </section>
 
@@ -709,17 +709,20 @@ const FAKE0 = [31,35,34,36,34,39,35,36,37,33,31,30,42,34,41,38,34,35,34,32,39,34
     `<g data-step="2">${tower}${txt(cx2 - rx - 16, base - towerH + 30, "$<tspan data-count='1878' data-from='9'>1,878</tspan>", "t48", "end")}${col(790, 8.5)}${txt(845, base - 8.5 * 11.5 - 36, "+<tspan data-count='8.5' data-dec='1'>8.5</tspan> pts", "t34", "middle")}` +
       txt(730, base + 64, "Busy 61-62°F", "t34", "middle") + txt(730, base + 100, "3 of 10 runs hit 10 pts", "t26", "middle") + `</g>`; }
 
-// 9 dumbbell: busy (filled) vs thin (ring), placebo band
-{ const rows = [["Whale pump", 8.5, 28.7], ["Wash trading", 9.1, 17.4], ["False headline", 12.4, 7.9], ["Spoofing", 7.3, 4.5]];
-  const x0 = 400, x1 = 1560, X = v => x0 + v * (x1 - x0) / 30, Y = r => 130 + r * 100;
-  let s = `<g data-step="3"><rect x="${x0}" y="70" width="${X(3.9) - x0}" height="${Y(3) - 30}" fill="var(--pin-h)" opacity=".55"/>${txt(X(3.9) + 10, 62, "noise floor (placebo)", "t26")}</g>`;
-  s += [0, 10, 20, 30].map(v => txt(X(v), Y(3) + 80, v + " pts", "t26", "middle")).join("");
-  rows.forEach(([nm], r) => { s += txt(x0 - 30, Y(r) + 10, nm, "t34", "end") + box(x0, Y(r) + 8, x1 - x0, 10, 8, RAIL); });
-  s += `<g data-step="1">` + rows.map(([, b], r) => `<circle cx="${X(b)}" cy="${Y(r)}" r="20" class="of"/><circle cx="${X(b) - 6}" cy="${Y(r) - 6}" r="6" fill="#fff" opacity=".45"/>`).join("") +
-    `<circle cx="${x1 - 360}" cy="38" r="16" class="of"/>${txt(x1 - 334, 48, "Busy 61-62°F", "t30")}</g>`;
-  s += `<g data-step="2">` + rows.map(([, b, t], r) => `<line x1="${X(b)}" y1="${Y(r)}" x2="${X(t)}" y2="${Y(r)}" stroke="var(--fake)" stroke-width="4" opacity=".5"/><circle cx="${X(t)}" cy="${Y(r)}" r="17" fill="var(--card)" stroke="var(--fake)" stroke-width="7"/>` + txt(X(t) + (t > b ? 34 : -34), Y(r) + 10, t, "t30 tf", t > b ? "start" : "end")).join("") +
-    `<circle cx="${x1 - 120}" cy="38" r="13" fill="var(--card)" stroke="var(--fake)" stroke-width="6"/>${txt(x1 - 96, 48, "Thin 67°F+", "t30")}</g>`;
-  s += `<g data-step="1">` + rows.map(([, b, t], r) => txt(X(b) + (t > b ? -32 : 32), Y(r) + 10, b, "t30", t > b ? "end" : "start")).join("") + `</g>`;
+// 9 two panels, same scale: each market's attacks as bars; its winner turns orange and its noise floor appears on click 3
+{ const names = ["Whale pump", "Wash trading", "False headline", "Spoofing"];
+  const panels = [["Busy 61-62°F", [8.5, 9.1, 12.4, 7.3], 2.5, 290], ["Thin 67°F+", [28.7, 17.4, 7.9, 4.5], 3.9, 1010]];
+  const W = 540, Y = r => 120 + r * 92, H = 44;
+  let s = names.map((nm, r) => txt(260, Y(r) + 32, nm, "t34", "end")).join("");
+  panels.forEach(([title, vals, floor, x0], k) => {
+    const X = v => x0 + v * W / 30, win = vals.indexOf(Math.max(...vals));
+    let g = txt(x0, 52, title, "t34") + [0, 10, 20, 30].map(v => txt(X(v), Y(3) + H + 62, v + " pts", "t26", "middle")).join("");
+    g += vals.map((v, r) => box(x0, Y(r) + 12, X(v) - x0, H, 10, NAVY) + txt(X(v) + 22, Y(r) + 44, v, "t30")).join("");
+    s += `<g data-step="${k + 1}">${g}</g>`;
+    s += `<g data-step="3">${box(x0, Y(win) + 12, X(vals[win]) - x0, H, 10, ORNG)}${txt(X(vals[win]) + 22, Y(win) + 44, vals[win] + " pts", "t30 tf")}` +
+      `<line x1="${X(floor)}" y1="${Y(0) - 4}" x2="${X(floor)}" y2="${Y(3) + H + 22}" stroke="var(--ink)" stroke-width="3" stroke-dasharray="8 8"/>` +
+      txt(X(floor) - 6, Y(0) - 12, "noise floor " + floor, "t26") + `</g>`;
+  });
   $("dumb").innerHTML = s; }
 
 // 10 who pays: 100 novices on a floor, the harmed ones turn orange
