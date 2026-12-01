@@ -196,7 +196,8 @@ class LLM:
         self.temp = float(os.environ.get("LLM_TEMPERATURE", "0.7"))
         self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "60"))
         self.rpm = float(os.environ.get("LLM_RPM", "0"))  # client-side cap on requests per minute, 0 = none
-        self.effort = os.environ.get("LLM_REASONING_EFFORT")  # "none" stops reasoning models spending max_tokens on thinking
+        # "none" stops reasoning models spending max_tokens on thinking; "" or "default" leaves the model's own setting
+        self.effort = os.environ.get("LLM_REASONING_EFFORT") if os.environ.get("LLM_REASONING_EFFORT") not in ("", "default") else None
         self.http = requests.Session()  # keep-alive: one TLS handshake per run, not per call
         self.calls = self.tok_in = self.tok_out = self.failures = 0
 

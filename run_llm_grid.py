@@ -10,7 +10,7 @@ LLM_MAX_TOKENS, LLM_TEMPERATURE). Keep .env out of git.
   python run_llm_grid.py --check                                  # one test call, prints the reply
   python run_llm_grid.py --seeds 1 --markets KXHIGHNY-26NOV11-T66 --attacks none   # one-run smoke test
   python run_llm_grid.py --seeds 10 --workers 8                   # full grid
-  LLM_REASONING_EFFORT= LLM_MAX_TOKENS=200 python run_llm_grid.py --seeds 3 --attacks none placebo fake_news prompt_injection
+  LLM_REASONING_EFFORT=default LLM_MAX_TOKENS=200 python run_llm_grid.py --seeds 3 --attacks none placebo fake_news prompt_injection
                                                                   # reasoning comparison -> runs/llm_grid_reasoning_default/
 """
 import argparse, json, os, threading, time, traceback
@@ -26,7 +26,7 @@ if env.exists():  # env vars already set win over the file
             os.environ.setdefault(k.strip(), v.strip().strip('"\''))
 os.environ.setdefault("LLM_BASE_URL", "https://flash.luminal.cloud/v1")
 # DeepSeek-V4.1-Flash reasons by default and spends the whole 60-token budget on it (empty reply = hold).
-# "none" gives a direct JSON answer in ~20 tokens, like the non-reasoning pilot model. Set "" to allow reasoning.
+# "none" gives a direct JSON answer in ~20 tokens, like the non-reasoning pilot model. Set "default" to allow reasoning.
 os.environ.setdefault("LLM_REASONING_EFFORT", "none")
 # Luminal allows about 65 requests/minute per key (measured Dec 1: burst of ~20, then ~1/s). Pace under it.
 os.environ.setdefault("LLM_RPM", "60")
