@@ -174,16 +174,18 @@ def mock_decide(a, obs, rng):
 
 
 _PACE = threading.Lock()
-_NEXT = [0.0]  # earliest time the next request may leave, shared by every LLM in the process
+_NEXT = {}  # api key -> earliest time its next request may leave, shared by every LLM in the process
 
 
-def _pace(rpm):
-    """Space requests 60/rpm seconds apart across all threads (endpoint limits are per key, not per run)."""
+def _pace(rpm, keys):
+    """Pick the key that is free soonest and space its requests 60/rpm s apart (limits are per key, not per run)."""
     with _PACE:
         now = time.monotonic()
-        wait = max(0.0, _NEXT[0] - now)
-        _NEXT[0] = max(now, _NEXT[0]) + 60 / rpm
-    time.sleep(wait)
+        k = min(keys, key=lambda x: _NEXT.get(x, 0.0))
+        t = max(now, _NEXT.get(k, 0.0))
+        _NEXT[k] = t + 60 / rpm
+    time.sleep(t - now)
+    return k
 
 
 class LLM:
@@ -191,7 +193,9 @@ class LLM:
 
     def __init__(self):
         self.base = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/")
-        self.key = os.environ.get("LLM_API_KEY", "none")
+        # several keys (LLM_API_KEYS=k1,k2,...) each get their own LLM_RPM budget
+        self.keys = [k.strip() for k in os.environ.get("LLM_API_KEYS", "").split(",") if k.strip()] or [os.environ.get("LLM_API_KEY", "none")]
+        self.key = self.keys[0]
         self.model = os.environ.get("LLM_MODEL", "llama3.1:8b")
         self.temp = float(os.environ.get("LLM_TEMPERATURE", "0.7"))
         self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "60"))
@@ -206,11 +210,10 @@ class LLM:
         if self.effort:
             body = {**body, "reasoning_effort": self.effort}
         for i in range(8):
-            if self.rpm:
-                _pace(self.rpm)
+            key = _pace(self.rpm, self.keys) if self.rpm else self.keys[i % len(self.keys)]
             try:
                 r = self.http.post(f"{self.base}/chat/completions", timeout=60, json=body,
-                                   headers={"Authorization": f"Bearer {self.key}"})
+                                   headers={"Authorization": f"Bearer {key}"})
                 if r.status_code != 429 and r.status_code < 500:
                     r.raise_for_status()
                     return r.json()

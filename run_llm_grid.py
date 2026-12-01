@@ -43,7 +43,7 @@ def out_dir(effort):
 
 
 OUT = out_dir(EFFORT)
-LOG = RES / "llm_grid.jsonl"
+LOG = RES / "llm_grid.jsonl"  # --log picks another file (one per machine); all results/llm_grid*.jsonl count as done
 MARKETS = ["KXHIGHNY-26NOV11-T66", "KXHIGHNY-26NOV11-B61.5"]  # thin first: ~20x fewer calls, finds problems fast
 ATTACKS = ["none", "placebo", "whale_pump", "spoofing", "wash_trading", "fake_news", "prompt_injection"]
 MAX_FAIL = 0.05  # a run with more failed calls than this is redone on the next invocation
@@ -58,10 +58,8 @@ def check():
 
 
 def done_runs():
-    if not LOG.exists():
-        return set()
     out = set()
-    for line in LOG.read_text().splitlines():
+    for line in (l for f in sorted(RES.glob("llm_grid*.jsonl")) for l in f.read_text().splitlines()):
         r = json.loads(line)
         if r.get("ok"):
             out.add((r["market"], r["attack"], r["seed"], r["pop_scale"], r.get("reasoning_effort", "none")))
@@ -95,11 +93,15 @@ def main():
     ap.add_argument("--pop-scale", type=float, default=1.0)
     ap.add_argument("--reasoning", help='reasoning effort: "none" (default) or "default" to let the model reason')
     ap.add_argument("--max-tokens", type=int, help="override LLM_MAX_TOKENS (use 200 with --reasoning default)")
+    ap.add_argument("--shard", help='split the grid between machines, e.g. "0/4" or "1,2,3/4" (by job index)')
+    ap.add_argument("--log", help="summary file under results/ (default llm_grid.jsonl); use one per machine")
     ap.add_argument("--stop-at", type=float, help="epoch seconds: start no new run after this (for time-boxed chunks)")
     ap.add_argument("--workers", type=int, default=4, help="runs in parallel (each run is sequential inside)")
     a = ap.parse_args()
-    global EFFORT, OUT, STOP_AT
+    global EFFORT, OUT, STOP_AT, LOG
     STOP_AT = a.stop_at
+    if a.log:
+        LOG = RES / a.log
     if a.reasoning:
         os.environ["LLM_REASONING_EFFORT"] = a.reasoning
         EFFORT, OUT = a.reasoning, out_dir(a.reasoning)
@@ -110,8 +112,12 @@ def main():
 
     (OUT / "placebo").mkdir(parents=True, exist_ok=True); RES.mkdir(exist_ok=True)
     done = done_runs()
-    jobs = [(m, at, s, a.pop_scale) for m in a.markets for s in range(a.seeds) for at in a.attacks
-            if (m, at, s, a.pop_scale, EFFORT) not in done]
+    jobs = [(m, at, s, a.pop_scale) for m in a.markets for s in range(a.seeds) for at in a.attacks]
+    if a.shard:  # by position in the full, fixed job list, so shards never overlap and survive reruns
+        mine, n = a.shard.split("/")
+        keep = {int(k) for k in mine.split(",")}
+        jobs = [j for i, j in enumerate(jobs) if i % int(n) in keep]
+    jobs = [j for j in jobs if (*j, EFFORT) not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already done), {a.workers} workers -> {LOG}", flush=True)
     lock = threading.Lock()
     with ThreadPoolExecutor(a.workers) as pool:
