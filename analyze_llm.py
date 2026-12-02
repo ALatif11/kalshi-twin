@@ -24,7 +24,10 @@ def files(m, a, s, effort):
 
 def main():
     runs = pd.DataFrame(read_logs())
-    runs = runs[runs.ok].drop_duplicates(["market", "attack", "seed", "pop_scale", "reasoning_effort"], keep="last")
+    # Liquid reasoning runs (low effort) cut off ~10% of replies (counted as holds), over the grid's 5% bar. The rate is
+    # the same in clean, placebo and attacked runs, so they are kept for the paired comparison; fail_rate is reported.
+    keep = runs.ok | ((runs.reasoning_effort == "low") & (runs.fail_rate <= 0.15))
+    runs = runs[keep].drop_duplicates(["market", "attack", "seed", "pop_scale", "reasoning_effort"], keep="last")
     runs["liquidity"] = runs.market.map(MARKETS)
     key = ["market", "seed", "pop_scale", "reasoning_effort"]
     clean = runs[runs.attack == "none"].set_index(key)
@@ -40,7 +43,7 @@ def main():
         rows.append({"market": r.market, "liquidity": r.liquidity, "attack": r.attack, "seed": r.seed,
                      "pop_scale": r.pop_scale, "reasoning_effort": r.reasoning_effort, **attack_metrics(c, d, log, w0, w1),
                      "buy_share": round((win.action == "buy").mean(), 3) if len(win) else np.nan,
-                     "attacker_final_pnl": r.attacker_final_pnl})
+                     "attacker_final_pnl": r.attacker_final_pnl, "fail_rate": r.fail_rate})
     met = pd.DataFrame(rows)
     plc = met[met.attack == "placebo"].set_index(key).max_diff_pp
     met["beats_placebo"] = [m > plc.get((r.market, r.seed, r.pop_scale, r.reasoning_effort), np.nan) for r, m in
@@ -54,7 +57,7 @@ def main():
         outlay_at_10pp=("outlay_at_10pp", "median"), total_outlay=("total_outlay", "mean"),
         recovery_rounds=("recovery_rounds", "median"), frac_exposed_traded=("frac_exposed_traded", "mean"),
         buy_share=("buy_share", "mean"), beats_placebo=("beats_placebo", "mean"),
-        attacker_pnl=("attacker_final_pnl", "mean")).round(2)
+        attacker_pnl=("attacker_final_pnl", "mean"), fail_rate=("fail_rate", "mean")).round(2)
     summ.to_csv(RES / "llm_attack_metrics.csv"); print(summ.to_string(), "\n")
 
     cl = runs[runs.attack == "none"].groupby(["liquidity", "reasoning_effort", "pop_scale"]).agg(
