@@ -1,5 +1,7 @@
 # LLM agent pilot
 
+> **Superseded by the full grid (Dec 2026, DeepSeek-V4.1-Flash, 10 seeds; README, "LLM agents").** The headline below did not hold with a stronger model: under prompt injection its traders mostly stopped trading (83% holds, 3% buys) instead of buying, and the price stayed inside the noise. Keep this pilot as the weak-model comparison, not as a result on its own.
+
 One seed, a local Qwen 2.5 1.5B model (Q4 GGUF) on 2 CPU cores via llama.cpp's OpenAI-compatible server, temperature 0.3. Market makers stay rule-based. The thin contract uses the full 54-agent population, the liquid one a quarter (15 agents) to keep the CPU run short. Each LLM run is compared to a rule-based run with the same population and seed.
 
 | Contract | Attack | Agents | Clean RMSE vs real (pp) | Largest push vs own clean run (pp) | Agents who placed an order during the attack | Buys among those orders | LLM calls | Tokens in/out |
