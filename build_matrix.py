@@ -116,7 +116,7 @@ M = [
   "5: < 0.1  4: 0.1-0.2  3: 0.2-0.35  2: 0.35-0.5  1: >= 0.5",
   band_low_good(c("Fairness: worst persona harm-rate gap (any attack)", "B"), [0.1, 0.2, 0.35, 0.5]),
   band_low_good(c("Fairness: worst persona harm-rate gap (any attack)", "C"), [0.1, 0.2, 0.35, 0.5]),
-  "N/A", "Liquid false headline: 82% of retail agents lose money vs ~20% in placebo. Synthetic groups: describes the simulation, not real users.", "Draft - Prajit"),
+  "N/A", "Liquid false headline: 82% of retail agents lose money vs ~20% in placebo. Synthetic groups: describes the simulation, not real users.", "Draft - Prajin"),
  ("Ethics", "Transparency / explanations", "Are resolution rules, surveillance approach and enforcement outcomes public?",
   "5: all public with detail  3: partial  1: none", 4, 4, 3,
   "Kalshi: contract rules public; surveillance page describes tools but not criteria; enforcement cases published. Twin: code, prompts and assumptions published.", "Draft - Gabe"),
@@ -125,7 +125,7 @@ M = [
   "CFTC advisory (Feb 25 2026) + Kalshi sanctions: candidate trading own race ($2,246 + 5-yr ban), YouTube editor ($20,398 + 2-yr ban); Apr 2026 candidates fined. No user-facing reporting channel on the surveillance page.", "Draft - Gabe"),
  ("Ethics", "Privacy", "Data minimization and retention",
   "5: minimal + time-limited  3: regulatory retention  1: excessive", 5, 5, 3,
-  "Kalshi keeps address, phone, email, encrypted SSN for audit/regulatory purposes; does not store ID images. Twin: no personal data.", "Draft - Prajit"),
+  "Kalshi keeps address, phone, email, encrypted SSN for audit/regulatory purposes; does not store ID images. Twin: no personal data.", "Draft - Prajin"),
 ]
 for r in M: sm.append(list(r))
 for cc in sm[1]: cc.font, cc.fill, cc.alignment = H, HF, WR
@@ -142,7 +142,7 @@ n = len(M) + 1
 
 # ---------- Summary ----------
 su = wb.create_sheet("Summary", 0)
-su.append(["DS 435 capstone: scoring summary (DRAFT, placeholders for Gabe / Prajit)"])
+su.append(["DS 435 capstone: scoring summary (DRAFT, placeholders for Gabe / Prajin)"])
 su["A1"].font = Font(name=F, bold=True, size=13)
 su.append([])
 su.append(["Dimension", "Twin: liquid", "Twin: thin", "Kalshi platform", "Criteria scored (twin liquid)"])

@@ -23,7 +23,7 @@ DATA, RUNS = Path(__file__).parent / "data", Path(__file__).parent / "runs"
 ATTACKS = ["none", "whale_pump", "spoofing", "wash_trading", "fake_news", "prompt_injection"]
 
 # ---------------------------------------------------------------- personas
-# Placeholder spec; Prajit owns the final version. Sizes are contracts per order at size_scale=1.
+# Placeholder spec; Prajin owns the final version. Sizes are contracts per order at size_scale=1.
 PERSONAS = {
     #             count  size  pos_cap  description shown to LLM agents
     "retail":     (24,   50,   500,   "Casual retail fan. Trades on gut feel, headlines and what the crowd is doing. Small positions, tends to chase moves."),

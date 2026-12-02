@@ -1,6 +1,6 @@
 # Can Someone Fake the Crowd? A digital twin of a Kalshi market
 
-DS 435 capstone. Team: Adam (sim builder), Sennet (data/eval), Gabe (framework/Kalshi audit), Prajit (ethics/integration).
+DS 435 capstone. Team: Adam (sim builder), Sennet (data/eval), Gabe (framework/Kalshi audit), Prajin (ethics/integration).
 
 Everything here runs **inside the simulation**. No orders are ever sent to Kalshi; the code only reads public data.
 
@@ -156,7 +156,7 @@ python run_full_grid.py     # the whole grid in priority order, then analyze_llm
 | `calibrate.py` | Liquidity calibration on calibration seeds | Adam |
 | `analyze.py` | Experiment grid + metrics + chart | Adam / Sennet |
 | `detector.py` | **Placeholder** surveillance detector | Sennet to replace or extend |
-| `fairness.py` | **Placeholder** Fairlearn analysis | Prajit to replace or extend |
+| `fairness.py` | **Placeholder** Fairlearn analysis | Prajin to replace or extend |
 | `build_matrix.py` | **Draft** scoring matrix | Gabe to finalize scores and anchors |
 | `test_twin.py` | Sanity checks | Adam |
 | `run_llm_grid.py` | LLM grid runner: resumable, paced per API key, shardable | Adam |

@@ -1,4 +1,4 @@
-"""Who pays for manipulation? Fairlearn MetricFrame over agent groups (PLACEHOLDER for Prajit's analysis).
+"""Who pays for manipulation? Fairlearn MetricFrame over agent groups (PLACEHOLDER for Prajin's analysis).
 
 For each market x attack, each agent's P&L change = settled P&L in the attacked run minus the paired clean
 run (same seed). An agent is "harmed" if it lost more than $1 because of the attack. The placebo row is the

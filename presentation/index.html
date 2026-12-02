@@ -201,7 +201,7 @@ body.pv #view{left:24px;top:24px;right:auto;bottom:auto;width:calc(56% - 48px);h
   <canvas id="bgc" aria-hidden="true"></canvas>
   <div class="bar"><i id="prog"></i></div>
 
-  <section class="slide cover" data-bg="mill" data-field="#dce8fb" data-steps="0" data-who="Prajit" data-sec="The question">
+  <section class="slide cover" data-bg="mill" data-field="#dce8fb" data-steps="0" data-who="Prajin" data-sec="The question">
     <div class="left">
       <div style="display:flex;flex-direction:column;gap:40px">
         <h1>Can someone fake the crowd?</h1>
@@ -209,7 +209,7 @@ body.pv #view{left:24px;top:24px;right:auto;bottom:auto;width:calc(56% - 48px);h
       </div>
       <div class="team">
         <div><b>Sennet</b>data and evaluation</div><div><b>Gabe</b>framework and Kalshi audit</div>
-        <div><b>Prajit</b>ethics and integration</div><div><b>Adam</b>simulation</div>
+        <div><b>Prajin</b>ethics and integration</div><div><b>Adam</b>simulation</div>
       </div>
     </div>
     <div class="right">
@@ -217,14 +217,14 @@ body.pv #view{left:24px;top:24px;right:auto;bottom:auto;width:calc(56% - 48px);h
       <canvas id="crowd" aria-label="Thousands of dots forming the real hourly price of the contract, which hovers around 60 cents and then collapses to 1 cent; one stretch is periodically pulled up in orange"></canvas>
       <div class="axis"><span>Nov 10, 62¢</span><span>Nov 11, settled at 1¢</span></div>
     </div>
-    <aside>[Prajit, ~45 s]
+    <aside>[Prajin, ~45 s]
 Introduce the team and the question.
 Point at the line: every dot is a trader; together they make this price, the real one from Kalshi.
 Watch the orange stretch: one actor tugs the line, then it heals. Today: how much does that cost, and who pays?
 Everything happened in a simulation built from public data. We never placed a real order.</aside>
   </section>
 
-  <section class="slide s2" data-bg="point" data-field="#fff0c7" data-steps="4" data-who="Prajit" data-sec="Why it matters">
+  <section class="slide s2" data-bg="point" data-field="#fff0c7" data-steps="4" data-who="Prajin" data-sec="Why it matters">
     <h2>People read a market price as a forecast</h2>
     <div class="flow">
       <div class="col" data-step="1">
@@ -242,7 +242,7 @@ Everything happened in a simulation built from public data. We never placed a re
       </div>
     </div>
     <p class="punch" data-step="4">If one trader can set that number, the <span class="k">“crowd”</span> is one person.</p>
-    <aside>[Prajit, ~1 min] One click; the 4 builds play by themselves.
+    <aside>[Prajin, ~1 min] One click; the 4 builds play by themselves.
 Build 1: a weather contract pays out if NYC’s high lands in a range. Lots of people trade it.
 Build 2: all that trading boils down to one price. 62 cents means the market thinks there is a 62% chance.
 Build 3: people outside the market read that number as a forecast, like a poll.
@@ -365,7 +365,7 @@ Build 3: the winner on each side turns orange, and the dashed line is the placeb
 Headline-driven traders are active on the busy contract, which is why the fake story does most there. Runs reaching 10 points: pump 10/10 thin vs 3/10 busy; wash 10/10 vs 5/10; headline 3/10 vs 6/10; spoofing 0/10 vs 4/10.</aside>
   </section>
 
-  <section class="slide s10" data-bg="grid" data-field="#e9ecf7" data-steps="4" data-who="Prajit" data-sec="Who pays">
+  <section class="slide s10" data-bg="grid" data-field="#e9ecf7" data-steps="4" data-who="Prajin" data-sec="Who pays">
     <h2>A false headline hits novice traders hardest</h2>
     <div class="grids">
       <div id="gA" data-step="1" data-hurt="2"><p class="gl">No attack (placebo): <span>18</span> of 100 novices lose</p><svg class="figsvg" id="pinsA" viewBox="0 0 560 270" aria-label="100 novice traders, 18 of them lose money in the placebo run"></svg></div>
@@ -373,7 +373,7 @@ Headline-driven traders are active on the busy contract, which is why the fake s
     </div>
     <p class="lead2" data-step="3">Experts: <b>39</b> of 100 lose (placebo 20). Retail traders: <b>82</b> of 100.</p>
     <p class="punch2" data-step="4">Thin market: the price jumps 29 pts, yet almost no trader loses. <span class="k">The readers do.</span></p>
-    <aside>[Prajit, ~1 min] One click; the 4 builds play by themselves. Busy contract, false headline vs the paired clean run. "Lose" = more than $1 worse off because of the attack.
+    <aside>[Prajin, ~1 min] One click; the 4 builds play by themselves. Busy contract, false headline vs the paired clean run. "Lose" = more than $1 worse off because of the attack.
 Build 1: 100 novice traders, two copies.
 Build 2: no attack, the placebo: 18 of 100 end up worse off just by chance.
 Build 3: false headline: 83 of 100 novices lose. Experts 39 (placebo 20). Retail persona 82 (placebo 20). Novices take the biggest losses in every busy-market attack.
@@ -430,18 +430,18 @@ Build 3, ethics: who bears the harm, transparency, privacy, accountability.
 Build 4: the hard-gate argument: averaging hides that the thin contract is the most manipulable one, so a contract that can be moved 10 points for under $100 should fail outright. Kalshi evidence: CFTC advisory, enforcement cases, KYC and surveillance pages, privacy policy. All anchored to NIST AI RMF.</aside>
   </section>
 
-  <section class="slide" data-bg="calm" data-field="#e5f1e9" data-steps="2" data-who="Prajit" data-sec="Ethics">
+  <section class="slide" data-bg="calm" data-field="#e5f1e9" data-steps="2" data-who="Prajin" data-sec="Ethics">
     <h2>What we did to stay safe, and what this can’t tell you</h2>
     <div class="eth">
       <div class="plate" data-step="1"><h3>Safeguards</h3><ul><li>Simulation only, no real orders</li><li>Public data, every row sourced</li><li>We report costs, not a playbook</li><li>Synthetic traders, no real people</li></ul></div>
       <div class="plate" data-step="2"><h3>Limits</h3><ul><li>One event, two contracts</li><li>No historical order book</li><li>Agents stand in for people</li><li>Fairness describes the simulation</li></ul></div>
     </div>
-    <aside>[Prajit, ~1 min] One click; the 2 builds play by themselves.
+    <aside>[Prajin, ~1 min] One click; the 2 builds play by themselves.
 Build 1: dual use is the core ethical tension: measuring how cheap manipulation is could help a manipulator. We stayed in simulation, used only public data with provenance on every row, and report magnitudes rather than step-by-step tactics against the live platform. Personas and demographics are synthetic.
 Build 2: limits. One event means calibration is nearly meaningless. The order book is built by our agents, not replayed from history. Rule-based and LLM agents are both stand-ins for real people, and the fairness numbers describe the simulation only.</aside>
   </section>
 
-  <section class="slide" data-bg="line" data-field="#dce8fb" data-steps="3" data-who="Prajit" data-sec="What should change">
+  <section class="slide" data-bg="line" data-field="#dce8fb" data-steps="3" data-who="Prajin" data-sec="What should change">
     <h2>Show the crowd’s size next to its price</h2>
     <div class="apps">
       <div class="plate" data-step="1"><div class="px"><h3>61-62°F</h3><b>62¢</b></div><div data-step="2"><svg class="hrs" id="hoursL2" aria-label="Trades in 39 of 39 hours"></svg><p class="badge">74,564 traded, every hour</p></div></div>
@@ -452,7 +452,7 @@ Build 2: limits. One event means calibration is nearly meaningless. The order bo
       <p><b>Readers and media</b>Treat a thin market as one trader’s view</p>
       <p><b>AI trading agents</b>Keep news text away from agents that trade</p>
     </div>
-    <aside>[Prajit, ~1 min] One click; the 3 builds play by themselves.
+    <aside>[Prajin, ~1 min] One click; the 3 builds play by themselves.
 Build 1: this is how a market looks today: two prices, equally loud. Nothing tells you one is backed by 75 thousand contracts and the other by almost nobody.
 Build 2: add the crowd's size, the same hour strips from the testbed slide. Now a reader can see the thin price is one trader's opinion.
 Build 3: three recommendations. Platforms: show volume and depth next to the price, and flag contracts that can be moved 10 points for under $100. Readers and media: do not quote a thin market as a forecast. AI agents: never let instruction text in a news feed reach an agent that can place orders.
@@ -467,7 +467,7 @@ Answer to our question: yes, someone can fake the crowd, and on a thin market it
       </div>
       <div class="team">
         <div><b>Sennet</b>data and evaluation</div><div><b>Gabe</b>framework and Kalshi audit</div>
-        <div><b>Prajit</b>ethics and integration</div><div><b>Adam</b>simulation</div>
+        <div><b>Prajin</b>ethics and integration</div><div><b>Adam</b>simulation</div>
       </div>
     </div>
     <aside>[All] Likely questions:
