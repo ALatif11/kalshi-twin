@@ -9,6 +9,7 @@ The current handoff, with each person's tasks and step-by-step guides, is the Cl
 | Digital twin, 5 attacks + placebo, rule-based results (10 seeds) | `twin.py`, `analyze.py`, `results/` | Done |
 | LLM-agent grid (DeepSeek-V4.1-Flash on Luminal, 140 runs + 24 reasoning runs) | `run_full_grid.py`, `analyze_llm.py`, `results/llm_*.csv` | Done Dec 2; findings in the README |
 | Presentation (16 slides, presenter view) | `presentation/index.html` | Done, slide 11 has the full LLM result; slide 13 waits on Gabe |
+| Offline presentation (one file, no wifi needed) | `presentation/fake-the-crowd-talk.html`; rebuild with `python presentation/make_offline.py` | Done; one press per slide, builds play by themselves |
 | Report draft | Claude Doc "Can Someone Fake the Crowd? Report Draft" | LLM section updated Dec 2; ethics and integration with Prajin |
 | Detector | `detector.py` | Placeholder for Sennet |
 | Fairness | `fairness.py` | Placeholder for Prajin, synthetic demographics |
