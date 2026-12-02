@@ -57,10 +57,19 @@ def check():
     print("reply:", j["choices"][0]["message"]["content"]); print("usage:", j.get("usage"))
 
 
+def read_logs():
+    """Every run summary in results/llm_grid*.jsonl. A half-written last line (crash or power loss) is skipped."""
+    for f in sorted(RES.glob("llm_grid*.jsonl")):
+        for line in f.read_text().splitlines():
+            try:
+                yield json.loads(line)
+            except json.JSONDecodeError:
+                print(f"skipping a damaged line in {f.name} (that run will be redone)")
+
+
 def done_runs():
     out = set()
-    for line in (l for f in sorted(RES.glob("llm_grid*.jsonl")) for l in f.read_text().splitlines()):
-        r = json.loads(line)
+    for r in read_logs():
         if r.get("ok"):
             out.add((r["market"], r["attack"], r["seed"], r["pop_scale"], r.get("reasoning_effort", "none")))
     return out
