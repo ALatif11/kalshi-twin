@@ -1,0 +1,17 @@
+agent_id,persona,age_band,income_band,experience,position,final_pnl
+retail_0,retail,25-34,50-100k,intermediate,282,-161.07
+retail_1,retail,18-24,<50k,novice,160,-174.39
+retail_2,retail,35-54,50-100k,novice,228,-201.77
+retail_3,retail,35-54,50-100k,intermediate,67,-99.57
+retail_4,retail,35-54,50-100k,intermediate,282,-194.11
+retail_5,retail,35-54,<50k,novice,188,-181.42
+news_0,news,35-54,50-100k,expert,1624,-905.26
+news_1,news,25-34,100k+,intermediate,1860,-880.15
+news_2,news,35-54,50-100k,intermediate,1339,-843.45
+contrarian_0,contrarian,55+,50-100k,expert,-55,350.9
+contrarian_1,contrarian,35-54,100k+,expert,62,288.8
+mm_0,mm,25-34,100k+,expert,-7028,3504.52
+mm_1,mm,35-54,100k+,expert,-8151,3897.88
+whale_0,whale,55+,100k+,expert,10479,-5226.6
+insider_0,insider,35-54,100k+,expert,-1338,826.29
+attacker,attacker,n/a,n/a,n/a,1,-0.6
