@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from analyze import attack_metrics, MARKETS, RES
-from run_llm_grid import RES as GRID_RES, out_dir
+from run_llm_grid import read_logs, out_dir
 
 
 def files(m, a, s, effort):
@@ -23,7 +23,7 @@ def files(m, a, s, effort):
 
 
 def main():
-    runs = pd.DataFrame(json.loads(l) for f in sorted(GRID_RES.glob("llm_grid*.jsonl")) for l in f.read_text().splitlines())
+    runs = pd.DataFrame(read_logs())
     runs = runs[runs.ok].drop_duplicates(["market", "attack", "seed", "pop_scale", "reasoning_effort"], keep="last")
     runs["liquidity"] = runs.market.map(MARKETS)
     key = ["market", "seed", "pop_scale", "reasoning_effort"]
