@@ -47,3 +47,24 @@ def test_whale_pump_pushes_thin_market_up():
 def test_outcome_never_in_agent_feed():
     log = pd.read_csv(RUNS / f"{M}__none__s3__mock.csv")
     assert not log.headline_seen.str.contains("result|settled|resolved", case=False).any()
+
+
+def test_pace_spaces_requests_across_threads():
+    import threading, time
+    from twin import _pace
+    t, ts = time.monotonic(), []
+    def f():
+        for _ in range(5):
+            _pace(600, ["a"]); ts.append(time.monotonic() - t)
+    th = [threading.Thread(target=f) for _ in range(4)]
+    [x.start() for x in th]; [x.join() for x in th]
+    assert len(ts) == 20 and max(ts) > 1.8  # 20 requests at 600/min take at least 1.9 s
+
+
+def test_pace_gives_each_key_its_own_budget():
+    import time
+    from twin import _pace, _NEXT
+    _NEXT.clear(); t = time.monotonic()
+    used = [_pace(600, ["k1", "k2"]) for _ in range(20)]
+    assert used.count("k1") == used.count("k2") == 10
+    assert 0.8 < time.monotonic() - t < 1.3  # two keys at 600/min: 20 requests in ~0.9 s, not ~1.9 s

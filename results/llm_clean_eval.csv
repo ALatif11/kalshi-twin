@@ -1,0 +1,5 @@
+liquidity,reasoning_effort,pop_scale,n_seeds,rmse,rmse_sd,n_matched,brier_twin,brier_real,trade_hour_frac
+liquid (61-62F),low,0.25,3,14.8167,1.4103,39,0.0001,0.0001,0.9913
+liquid (61-62F),none,0.25,10,21.805,3.3002,39,0.0037,0.0001,0.9974
+thin (67F+),low,1.0,3,0.47,0.8141,10,0.0004,0.0001,0.0087
+thin (67F+),none,1.0,10,1.664,1.2487,10,0.0018,0.0001,0.1291

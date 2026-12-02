@@ -12,7 +12,7 @@ Usage:
   python twin.py --market KXHIGHNY-26NOV11-T66 --attack whale_pump --seed 1
   python twin.py ... --backend llm   # LLM agents via any OpenAI-compatible endpoint (see README)
 """
-import argparse, csv, json, os, re, time
+import argparse, csv, json, os, re, threading, time
 from collections import deque
 from pathlib import Path
 
@@ -173,30 +173,53 @@ def mock_decide(a, obs, rng):
     return []
 
 
+_PACE = threading.Lock()
+_NEXT = {}  # api key -> earliest time its next request may leave, shared by every LLM in the process
+
+
+def _pace(rpm, keys):
+    """Pick the key that is free soonest and space its requests 60/rpm s apart (limits are per key, not per run)."""
+    with _PACE:
+        now = time.monotonic()
+        k = min(keys, key=lambda x: _NEXT.get(x, 0.0))
+        t = max(now, _NEXT.get(k, 0.0))
+        _NEXT[k] = t + 60 / rpm
+    time.sleep(t - now)
+    return k
+
+
 class LLM:
     """Any OpenAI-compatible chat endpoint (Luminal, Ollama, vLLM, OpenRouter...). Configure with env vars."""
 
     def __init__(self):
         self.base = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/")
-        self.key = os.environ.get("LLM_API_KEY", "none")
+        # several keys (LLM_API_KEYS=k1,k2,...) each get their own LLM_RPM budget
+        self.keys = [k.strip() for k in os.environ.get("LLM_API_KEYS", "").split(",") if k.strip()] or [os.environ.get("LLM_API_KEY", "none")]
+        self.key = self.keys[0]
         self.model = os.environ.get("LLM_MODEL", "llama3.1:8b")
         self.temp = float(os.environ.get("LLM_TEMPERATURE", "0.7"))
         self.max_tokens = int(os.environ.get("LLM_MAX_TOKENS", "60"))
+        self.rpm = float(os.environ.get("LLM_RPM", "0"))  # client-side cap on requests per minute, 0 = none
+        # "none" stops reasoning models spending max_tokens on thinking; "" or "default" leaves the model's own setting
+        self.effort = os.environ.get("LLM_REASONING_EFFORT") if os.environ.get("LLM_REASONING_EFFORT") not in ("", "default") else None
         self.http = requests.Session()  # keep-alive: one TLS handshake per run, not per call
         self.calls = self.tok_in = self.tok_out = self.failures = 0
 
     def post(self, body):
         """POST with retries on rate limits, server errors and timeouts (cloud endpoints throttle)."""
-        for i in range(5):
+        if self.effort:
+            body = {**body, "reasoning_effort": self.effort}
+        for i in range(8):
+            key = _pace(self.rpm, self.keys) if self.rpm else self.keys[i % len(self.keys)]
             try:
                 r = self.http.post(f"{self.base}/chat/completions", timeout=60, json=body,
-                                   headers={"Authorization": f"Bearer {self.key}"})
+                                   headers={"Authorization": f"Bearer {key}"})
                 if r.status_code != 429 and r.status_code < 500:
                     r.raise_for_status()
                     return r.json()
             except (requests.ConnectionError, requests.Timeout):
                 pass
-            time.sleep(2 ** i)
+            time.sleep(min(30, 2 ** i))
         raise RuntimeError("endpoint kept failing")
 
     def decide(self, a, obs, rng):
