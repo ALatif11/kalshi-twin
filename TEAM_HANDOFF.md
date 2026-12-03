@@ -8,12 +8,12 @@ The current handoff, with each person's tasks and step-by-step guides, is the Cl
 |---|---|---|
 | Digital twin, 5 attacks + placebo, rule-based results (10 seeds) | `twin.py`, `analyze.py`, `results/` | Done |
 | LLM-agent grid (DeepSeek-V4.1-Flash on Luminal, 140 runs + 24 reasoning runs) | `run_full_grid.py`, `analyze_llm.py`, `results/llm_*.csv` | Done Dec 2; findings in the README |
-| Presentation (16 slides, presenter view) | `presentation/index.html` | Done, slide 11 has the full LLM result; slide 13 waits on Gabe |
+| Presentation (16 slides, presenter view) | `presentation/index.html` | Done: all 16 slides final, including the rubric scores (slide 13) |
 | Offline presentation (one file, no wifi needed) | `presentation/fake-the-crowd-talk.html`; rebuild with `python presentation/make_offline.py` | Done; one press per slide, builds play by themselves |
 | Report draft | Claude Doc "Can Someone Fake the Crowd? Report Draft" | LLM section updated Dec 2; ethics and integration with Prajin |
 | Detector | `detector.py` | Placeholder for Sennet |
 | Fairness | `fairness.py` | Placeholder for Prajin, synthetic demographics |
-| Scoring matrix | `deliverables/DS435_Scoring_Matrix_DRAFT.xlsx` | Draft for Gabe |
+| Scoring matrix | `deliverables/DS435_Scoring_Matrix.xlsx` | Final (Gabe, Dec 2): overall liquid 2.95, thin 3.47 but a hard fail, Kalshi 3.22 |
 
 ## The LLM result everyone should know
 
@@ -29,9 +29,9 @@ Use the README's results tables (rule-based and LLM) and these checked figures:
 ## Per person
 
 - **Sennet:** check `fetch_kalshi.py` against your pull (hourly gives 24 observations, 5-minute 288; your deck said 54); replace or extend `detector.py`, keeping the held-out evaluation.
-- **Gabe:** finish the scores and anchors in the matrix, decide the thin-market hard fail, read Kalshi's full privacy policy; send the six slide-13 scores to Adam.
+- **Gabe:** scores and hard fail done and on slide 13; check the report's related-work section.
 - **Prajin:** demographics (keep the same number of options per list, or every result shifts), ethics and limitations in your voice, final report integration.
-- **Adam:** fill slide 13 when Gabe's scores arrive; share the docs and the repo.
+- **Adam:** rebuild the offline file after any slide change (`python presentation/make_offline.py`); share the docs and the repo.
 
 ## Rerun everything
 
