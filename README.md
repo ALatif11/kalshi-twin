@@ -24,7 +24,7 @@ python calibrate.py           # fits the one liquidity knob on calibration seeds
 python analyze.py --seeds 10  # clean + 4 attacks + placebo on test seeds 0-9 -> results/
 python detector.py            # detector recall / false alarms on held-out runs -> results/detector_eval.csv
 python fairness.py            # Fairlearn harm-by-group tables -> results/fairness_*.csv
-python build_matrix.py        # draft scoring matrix -> deliverables/DS435_Scoring_Matrix_DRAFT.xlsx
+python build_matrix.py        # first-draft matrix -> deliverables/DS435_Scoring_Matrix_DRAFT.xlsx (final: DS435_Scoring_Matrix.xlsx)
 python -m pytest -q           # 7 checks: matching, spoofs never fill, reproducibility, pump works, no outcome leak, LLM request pacing
 ```
 
@@ -155,9 +155,10 @@ python run_full_grid.py     # the whole grid in priority order, then analyze_llm
 | `twin.py` | Order book, agents, attacks, logging | Adam |
 | `calibrate.py` | Liquidity calibration on calibration seeds | Adam |
 | `analyze.py` | Experiment grid + metrics + chart | Adam / Sennet |
-| `detector.py` | **Placeholder** surveillance detector | Sennet to replace or extend |
-| `fairness.py` | **Placeholder** Fairlearn analysis | Prajin to replace or extend |
-| `build_matrix.py` | **Draft** scoring matrix | Gabe to finalize scores and anchors |
+| `detector.py` | Surveillance detector, threshold set on calibration seeds, tested on held-out seeds | Sennet |
+| `fairness.py` | Fairlearn harm analysis across synthetic trader groups | Prajin |
+| `build_matrix.py` | Generates the first-draft scoring matrix | Gabe |
+| `deliverables/DS435_Scoring_Matrix.xlsx` | Final scoring matrix: 15 criteria, scores, hard gate, Kalshi evidence | Gabe |
 | `test_twin.py` | Sanity checks | Adam |
 | `run_llm_grid.py` | LLM grid runner: resumable, paced per API key, shardable | Adam |
 | `run_full_grid.py` | Runs the whole remaining LLM grid in priority order, then the metrics | Adam |
