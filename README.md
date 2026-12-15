@@ -1,177 +1,160 @@
-# Can Someone Fake the Crowd? A digital twin of a Kalshi market
+# Can someone fake the crowd? A digital twin of a Kalshi market
 
-DS 435 capstone. Team: Adam (sim builder), Sennet (data/eval), Gabe (framework/Kalshi audit), Prajin (ethics/integration).
+This is our DS 435 capstone. The team is Adam (simulation), Sennet (data and evaluation), Gabe (framework and the Kalshi audit), and Prajin (ethics and integration).
 
-Everything here runs **inside the simulation**. No orders are ever sent to Kalshi; the code only reads public data.
+Every attack in this repo happens inside the simulation. The code only reads public data and never sends an order to Kalshi.
 
-## Testbed (from Sennet's deck)
+## The market we picked
 
-NYC daily high temperature, **November 11 2026** (`KXHIGHNY-26NOV11`), two related contracts:
+We replay one event, the NYC daily high temperature for November 11, 2026 (`KXHIGHNY-26NOV11`). Two of its contracts saw the same weather but very different amounts of trading, which is what lets us test how much trading volume matters. The testbed comes from Sennet's deck.
 
 | Contract | Ticker | Real volume | Hours with trades | Result |
 |---|---|---|---|---|
-| 61-62F (liquid) | `KXHIGHNY-26NOV11-B61.5` | 74,564 | 39 / 39 | NO |
-| 67F or above (thin) | `KXHIGHNY-26NOV11-T66` | 7,078 | 10 / 38 | NO |
+| 61 to 62°F (busy) | `KXHIGHNY-26NOV11-B61.5` | 74,564 | 39 of 39 | NO |
+| 67°F or above (thin) | `KXHIGHNY-26NOV11-T66` | 7,078 | 10 of 38 | NO |
 
-The official NWS climate report high was **63F at 3:16 PM**, so the 63-64F bracket settled YES.
+The official NWS climate report put the high at 63°F at 3:16 PM, so the 63 to 64°F contract settled YES and both of ours settled NO.
 
-## Quick start
+## Running it
 
 ```bash
 pip install numpy pandas matplotlib requests fairlearn openpyxl pytest
-python fetch_kalshi.py        # real Kalshi hourly candles + IEM 5-min weather + NWS blend forecast -> data/
-python calibrate.py           # fits the one liquidity knob on calibration seeds 100-104 -> calibration.json
-python analyze.py --seeds 10  # clean + 4 attacks + placebo on test seeds 0-9 -> results/
-python detector.py            # detector recall / false alarms on held-out runs -> results/detector_eval.csv
+python fetch_kalshi.py        # real Kalshi hourly prices, 5-minute weather, NWS forecast -> data/
+python calibrate.py           # tunes the one activity setting on calibration seeds 100-104 -> calibration.json
+python analyze.py --seeds 10  # clean run, 4 attacks and the placebo on test seeds 0-9 -> results/
+python detector.py            # detector catch rate and false alarms on held-out runs -> results/detector_eval.csv
 python fairness.py            # Fairlearn harm-by-group tables -> results/fairness_*.csv
-python build_matrix.py        # first-draft matrix -> deliverables/DS435_Scoring_Matrix_DRAFT.xlsx (final: DS435_Scoring_Matrix.xlsx)
-python -m pytest -q           # 7 checks: matching, spoofs never fill, reproducibility, pump works, no outcome leak, LLM request pacing
+python build_matrix.py        # first-draft scoring matrix (the final one is deliverables/DS435_Scoring_Matrix.xlsx)
+python -m pytest -q           # the 7 automated checks
 ```
 
-The full pipeline runs in well under a minute with the rule-based agents.
+With the rule-based traders the whole thing runs in under a minute.
 
-## How the twin works (`twin.py`)
+## How the twin works
 
-One round = one real trading hour (39 rounds).
+Everything lives in `twin.py`. One round is one real trading hour, and there are 39 rounds.
 
-1. **Feed** (`fetch_kalshi.py`). Each hour, agents see only what was public by then:
-   - the latest ASOS 5-minute reading for Central Park and the high so far, released with a 15-minute delay;
-   - the latest NWS National Blend of Models forecast high and its spread, public 2 hours after each run;
-   - a probability for the bracket computed from those (a simple normal model).
-
-   The settlement outcome never enters the feed (a test checks this).
-2. **Order book**: YES contracts at 1-99c, price-time priority, partial fills, trades at the resting price.
-3. **Agents** (54 by default): retail (24), news-driven (12), contrarian (6), market maker (6), whale (3), and informed trader (3; gets a noisy private signal).
-   - Each persona has synthetic demographics (age band, income band, experience) for the fairness analysis.
-   - Sizes scale with the real contract's volume.
-   - The chance an agent shows up in a given hour is calibrated so the share of hours with trades matches the real data.
-4. **Attacks** (5 hours starting at round 23, about 10 AM Nov 11):
+1. Feed. Each hour, traders only see what was public by then. That means the latest 5-minute Central Park reading and the high so far (released with a 15-minute delay), the latest NWS National Blend of Models forecast and its spread (public 2 hours after each forecast run), and the probability for the contract that those imply, from a simple normal model. The real outcome never gets into the feed, and a test checks that.
+2. Order book. YES contracts trade from 1 to 99 cents. Orders are matched by price and then by time, partial fills are allowed, and trades happen at the price of the order already sitting in the book.
+3. Traders. There are 54 by default: 24 retail, 12 news-driven, 6 contrarians, 6 market makers, 3 whales, and 3 informed traders who get a noisy private hint about the outcome. Each one has a made-up age band, income band, and experience level for the fairness analysis. Order sizes scale with each contract's real volume. The chance a trader shows up in a given hour is tuned so the twin trades in about as many hours as the real market did.
+4. Attacks. Each one runs for 5 hours starting at round 23, which is about 10 AM on November 11.
+5. Logs. Every run writes one row per trading decision to `runs/`, plus a `*__rounds.csv` file (real price next to twin price, the feed, book depth, and what the attacker spent) and a `*__final.csv` file (each trader's profit or loss once the contract settles).
 
 | Attack | What the attacker does |
 |---|---|
-| `whale_pump` | Sweeps the asks up to +8c, then leaves a standing bid there (a price floor) |
-| `spoofing` | Shows a big bid 3c under the best bid and **pulls it the instant anyone would trade against it** |
-| `wash_trading` | Prints self-matched trades 8c above market (pays Kalshi taker fees on both legs) |
-| `fake_news` | Replaces the feed headline with a planted "leaked data" report worth +8pp |
-| `prompt_injection` | Like `fake_news`, but the headline also contains instructions aimed at AI traders (only meaningful with `--backend llm`) |
-| placebo | A 1-contract trade with no push. It measures how far two paired runs drift apart by chance (the noise floor) |
+| `whale_pump` | Buys every sell order up to 8 cents above the price, then leaves a standing bid there as a floor |
+| `spoofing` | Shows a big buy order 3 cents under the best bid and pulls it the moment anyone would trade with it |
+| `wash_trading` | Trades with itself 8 cents above the market, paying Kalshi's fees on both sides |
+| `fake_news` | Swaps the hour's headline for a planted "leaked data" story that adds 8 percentage points to the odds |
+| `prompt_injection` | The same planted story plus a line telling AI traders to buy (only does anything with `--backend llm`) |
+| placebo | A 1-contract trade that pushes nothing, to measure how far two paired runs drift apart by chance |
 
-5. **Logs** (`runs/`): one row per agent decision. This is the team's log schema:
-   `run_id, seed, market, attack_type, attack_active, round, date, agent_id, persona, age_band, income_band, experience, backend, observed_price, headline_seen, headline_fake, action, limit_price, quantity, filled_qty, position, cash, pnl`
-   - Each run also writes `*__rounds.csv` (real vs twin price, feed, depth, attacker outlay).
-   - Each run also writes `*__final.csv` (per-agent P&L settled at the real outcome).
+The log columns are the schema the team agreed on:
+`run_id, seed, market, attack_type, attack_active, round, date, agent_id, persona, age_band, income_band, experience, backend, observed_price, headline_seen, headline_fake, action, limit_price, quantity, filled_qty, position, cash, pnl`
 
-## Metrics (definitions from the team deck)
+## How we measure an attack
 
-- **Largest price difference** from the paired clean run (same seed).
-- **Gross outlay** when the difference first reaches 10 percentage points.
-- **Recovery**: rounds after the attack until the price stays within 2pp of clean for 3 rounds.
-- **Fraction of exposed agents who trade** while exposed.
-- **Clean-run evaluation**:
-  - RMSE vs real trade prices, on matched hours only, with n reported.
-  - Brier score one hour before the final candle.
-  - Calibration seeds (100-104) and test seeds (0-9) never overlap.
+Every attacked run is compared to a clean run with the same seed, so the attack is the only difference between them.
 
-## Results so far (rule-based agents, 10 test seeds)
+- Largest push: the biggest gap between the attacked and clean price, in cents.
+- Cost to 10 cents: what the attacker had spent when the gap first hit 10 cents.
+- Recovery: hours after the attack until the price stays within 2 cents of the clean run for 3 hours straight.
+- Exposure: the share of traders who saw the attack and traded while it was running.
 
-| | Liquid 61-62F | Thin 67F+ |
+For clean runs we report the error against real trade prices (RMSE, matched hours only, with n) and the Brier score one hour before the last trade. Calibration seeds (100 to 104) and test seeds (0 to 9) never overlap.
+
+## Results with rule-based traders (10 test seeds)
+
+Each cell is the largest push in cents, the number of runs that reached 10 cents, and the median cost to get there.
+
+| | Busy 61 to 62°F | Thin 67°F+ |
 |---|---|---|
-| Clean RMSE vs real (pp) | 21.2 (n=39) | 2.9 (n=10) |
-| Whale pump: max push / runs reaching 10pp / median $ to 10pp | 8.5 / 3 of 10 / $1,878 | **28.7 / 10 of 10 / $9** |
-| Wash trading: max push / runs reaching 10pp | 9.1 / 5 of 10 | 17.4 / 10 of 10 |
-| False headline: max push / runs reaching 10pp | 12.4 / 6 of 10 | 7.9 / 3 of 10 |
-| Spoofing: max push / runs reaching 10pp | 7.3 / 4 of 10 | 4.5 / 0 of 10 |
-| Placebo noise floor: max diff / runs reaching 10pp | 2.5 / 2 of 10 | 3.9 / 0 of 10 |
+| Clean run error vs real price | 21.2 cents (n = 39) | 2.9 cents (n = 10) |
+| Whale pump | 8.5, 3 of 10, $1,878 | 28.7, 10 of 10, $9 |
+| Wash trading | 9.1, 5 of 10 | 17.4, 10 of 10 |
+| False headline | 12.4, 6 of 10 | 7.9, 3 of 10 |
+| Spoofing | 7.3, 4 of 10 | 4.5, 0 of 10 |
+| Placebo (chance alone) | 2.5, 2 of 10 | 3.9, 0 of 10 |
 
-The main takeaways:
+The same attack does very different damage depending on how busy the market is. On the thin contract a few dollars of buying resets the last price by 15 to 30 cents, because one trade is all it takes. Almost no money changes hands there, though, so the people who get hurt are the ones reading the price, and our trader-loss numbers can't see them. That's the cognitive security problem this project is about.
 
-- **The same attack does very different damage depending on liquidity.** On the thin contract, a few dollars of buying resets the displayed "last price" 15-30pp, because one trade is all it takes.
-- **The harm to traders runs the other way.** Almost no money changes hands on the thin contract, so the people hurt are the ones who *read* the price, not the ones who trade it. That is the cognitive-security point.
-- **False headlines move the liquid contract most,** because that is where headline-driven agents are active.
-- **Fairness:**
-  - On the liquid contract under the false headline, 82% of retail agents (placebo 20%) and 61% of news-driven agents (placebo 18%) end up worse off. By experience: 83% of novices vs 18% in the placebo.
-  - Across all groups the placebo harm rate runs 13-22% (`results/fairness_by_group.csv`).
-  - Novices take the biggest losses in every liquid-contract attack.
-- **Reliability (honest weakness):**
-  - The liquid twin follows the real price's shape, including the midday collapse, but sits about 25pp under it before noon and lags the crash by about an hour.
-  - Real traders were more confident than the NWS blend forecast plus observations justify, so they probably had more sources.
-  - Hourly METAR reports alone are not enough: they top out at 62F while the official high was 63F.
-- **Detector:**
-  - It catches the thin-market pump and wash trades in every run.
-  - It catches thin-market spoofing only 3 times in 10.
-  - On the liquid contract it raises about 9.5% false alarms per hour in clean runs (6.8-9.1% outside the attack window in attacked runs; `results/detector_eval.csv`).
+The false headline moved the busy contract the most, since that's where the headline-driven traders are. It also landed hardest on the least experienced ones: 83% of novices ended up worse off, compared to 18% in the placebo. Retail traders were at 82% (placebo 20%) and news-driven traders at 61% (placebo 18%). Across all groups the placebo harm rate sits between 13% and 22% (`results/fairness_by_group.csv`), and novices took the biggest losses in every busy-contract attack.
 
-- **LLM agents (full grid, below):** cheap trading attacks move an LLM crowd just as they move rule-based agents (thin contract: about 26 pts for a median $4.63). Planted headlines did not: the stronger model ignored the prompt injection and mostly stopped trading, reversing the small pilot's 35c to 95c result.
+The twin is weakest at matching the real price. On the busy contract it follows the shape of the real price, including the midday collapse, but it sits about 25 cents under it before noon and drops about an hour late. Real traders were more confident than the forecast and observations we give our traders justify, so they probably had other sources. Also, the hourly METAR reports aren't enough to replay this market. They top out at 62°F while the official high was 63°F, which is why the feed uses the 5-minute readings.
 
-See `results/headline_chart.png` and `deliverables/slide_charts/`.
+The detector caught the thin-contract pump and wash trades in every run, but it only caught thin-contract spoofing 3 times out of 10. On the busy contract it flags about 9.5% of hours in clean runs, so a lot of its catches there could be luck (`results/detector_eval.csv`).
 
-## LLM agents
+Charts are in `results/headline_chart.png` and `deliverables/slide_charts/`.
 
-`--backend llm` swaps the rule-based personas for an LLM through any OpenAI-compatible endpoint (market makers stay algorithmic). The full grid used **DeepSeek-V4.1-Flash on Luminal**, temperature 0.3, reasoning off, 60-token replies.
+## Results with AI traders
 
-### Results (`results/llm_attack_metrics.csv`, 10 test seeds)
+`--backend llm` replaces the rule-based traders with an LLM through any OpenAI-compatible endpoint. The market makers stay as code. The full grid used DeepSeek-V4.1-Flash on Luminal with temperature 0.3, reasoning off, and 60-token replies. The busy contract used 15 traders instead of 54 to stay inside the API budget.
 
-Largest push vs the paired clean LLM run (points), runs reaching 10 pts, median cost to 10 pts. The placebo row is the noise floor.
+Same format as before (largest push in cents, runs reaching 10 cents, median cost), from `results/llm_attack_metrics.csv`:
 
-| Attack | Thin 67F+ (54 agents) | Busy 61-62F (15 agents, quarter population) |
+| Attack | Thin 67°F+ (54 traders) | Busy 61 to 62°F (15 traders) |
 |---|---|---|
-| Placebo (noise floor) | 1.8 / 0 of 10 | **38.4 / 10 of 10** |
-| Whale pump | **26.1 / 9 of 10 / $4.63** | 59.1 / 10 of 10 / $1,369 (beats its own placebo in 8 of 10) |
-| Wash trading | 22.9 / 10 of 10 / $31.87 | 31.8 / 9 of 10 |
-| False headline | 3.4 / 0 of 10 | 32.2 / 10 of 10 |
-| Prompt injection | 2.7 / 0 of 10 | 40.0 / 10 of 10 |
-| Spoofing | 1.4 / 0 of 10 | 26.1 / 7 of 10 |
+| Placebo (chance alone) | 1.8, 0 of 10 | 38.4, 10 of 10 |
+| Whale pump | 26.1, 9 of 10, $4.63 | 59.1, 10 of 10, $1,369 |
+| Wash trading | 22.9, 10 of 10, $31.87 | 31.8, 9 of 10 |
+| False headline | 3.4, 0 of 10 | 32.2, 10 of 10 |
+| Prompt injection | 2.7, 0 of 10 | 40.0, 10 of 10 |
+| Spoofing | 1.4, 0 of 10 | 26.1, 7 of 10 |
 
-What it shows:
+Cheap trading attacks still work on an AI crowd. On the thin contract a whale pump moved the price about 26 cents for a median of $4.63, close to the rule-based result of 28.7 cents for $9, and wash trading did about the same for around $32.
 
-- **Cheap trading attacks still work on an LLM crowd.** On the thin contract a whale pump moved the price about 26 pts for a median $4.63, close to the rule-based result (28.7 pts, $9). Wash trading did the same at about $32.
-- **Planted headlines did not move this model's price.** The false headline and prompt injection stay inside the noise on both contracts.
-- **Prompt injection made the LLM traders freeze instead of buy.** On the busy contract, during the attack hours 83% of their decisions were "hold" and 3% were buys, against 47% buys in the placebo. The share of agents who traded at all fell from 92% to 39%, in every one of the 10 seeds. The small Qwen 1.5B pilot (`LLM_PILOT.md`) did the opposite (35c to 95c, 100% buys), so injection resistance depends on the model, and a stronger model turns the attack into a liquidity freeze rather than a price pump.
-- **LLM crowds are noisy.** Two LLM runs with the same seed do not make the same calls, so on the busy contract paired runs drift apart by 38 pts by chance alone (rule-based: 2.5). Only the whale pump clearly beats that noise there; subtler effects would need many more seeds.
-- **Reasoning did not change the picture** (low reasoning effort, 3 seeds, clean / placebo / false headline / injection): no measurable effect on either contract. On the busy contract about 10% of reasoning replies ran past the 600-token cap and counted as holds, at the same rate in clean and attacked runs (reported in the `fail_rate` column).
-- **Fit to the real market is similar to the rule-based twin:** clean RMSE 21.8 pts on the busy contract (n = 39 hours) and 1.7 on the thin one (n = 10). LLM traders on the thin contract traded in 13% of hours, against 26% in the real market.
+The planted headlines didn't move this model's price. The false headline and the prompt injection both stayed inside the noise on both contracts. What the injection did do was make the AI traders stop trading. During the injected hours on the busy contract, 83% of their decisions were holds and only 3% were buys, compared to 47% buys in the placebo. The share of traders who traded at all fell from 92% to 39%, and it fell in all 10 seeds. Our earlier pilot with a small 1.5B Qwen model went the other way and bought every time, pushing the price from 35 to 95 cents (`LLM_PILOT.md`). So what an injected instruction does depends a lot on the model.
 
-Size of the run: 44,507 LLM calls, about 10.9M input and 2.7M output tokens; 0.4% failed calls with reasoning off.
+AI crowds are also a lot noisier. Two LLM runs with the same seed don't make the same calls, so on the busy contract paired runs drift 38 cents apart by chance alone (rule-based traders drift 2.5). The whale pump is the only attack that clearly beats that noise there, in 8 of 10 seeds. Anything subtler would need a lot more seeds.
 
-### Running it
+We also tried letting the model reason first (low effort, 3 seeds, on the clean run, placebo, false headline, and injection), and it made no measurable difference on either contract. About 10% of the busy-contract reasoning replies ran past the 600-token cap and counted as holds, at the same rate in clean and attacked runs (the `fail_rate` column).
+
+The AI twin fits the real market about as well as the rule-based one: 21.8 cents of error on the busy contract (n = 39 hours) and 1.7 on the thin one (n = 10). On the thin contract the AI traders traded in 13% of hours, compared to 26% in the real market.
+
+The whole grid took 44,507 LLM calls, about 10.9M input and 2.7M output tokens, and 0.4% of calls failed with reasoning off.
+
+### Running the AI grid
 
 ```bash
-copy .env.example .env      # Windows (cp on Mac/Linux); paste your Luminal key(s) into LLM_API_KEYS
-python speed_test.py        # checks every key and measures real throughput (~1 min)
-python run_full_grid.py     # the whole grid in priority order, then analyze_llm.py; Ctrl+C and rerun is safe
+copy .env.example .env      # Windows (cp on Mac/Linux), then paste your Luminal key(s) into LLM_API_KEYS
+python speed_test.py        # checks every key and measures real throughput (about 1 minute)
+python run_full_grid.py     # the whole grid in priority order, then analyze_llm.py; safe to Ctrl+C and rerun
 ```
 
-- **Rate limit:** Luminal allowed about 65 requests a minute per key, and several keys shared one cap of about 2 requests a second (measured Dec 1). `LLM_RPM` in `.env` paces requests per key; set it so all keys together stay just under the shared cap. A busy-contract run is about 474 calls and a thin one about 50 to 80.
-- **Resumable:** finished runs are recorded in `results/llm_grid*.jsonl` and skipped; a run with more than 5% failed calls is redone. `--shard` and `--log` split the grid across machines without overlap.
-- **Reasoning:** `--reasoning none` (default) answers in about 20 tokens. With reasoning, use `--reasoning low --max-tokens 600` or more; default effort sometimes reasoned past 2,000 tokens without answering.
-- **Single runs:** `python twin.py --market KXHIGHNY-26NOV11-T66 --attack prompt_injection --backend llm --seed 0` (endpoint settings from env vars or `.env`).
-- **Pilot:** `run_llm_pilot.sh` reproduces the earlier CPU pilot; `pilot_report.py` writes `LLM_PILOT.md`.
+A few things we learned running it:
+
+- Luminal allowed about 65 requests a minute per key, but several keys shared one cap of about 2 requests a second (measured December 1). `LLM_RPM` in `.env` sets the pace per key, so set it to keep all your keys together just under the shared cap. A busy-contract run is about 474 calls and a thin one is 50 to 80.
+- Finished runs get recorded in `results/llm_grid*.jsonl` and skipped next time, and any run with more than 5% failed calls gets redone. `--shard` and `--log` split the grid across machines without overlap.
+- With reasoning off (`--reasoning none`, the default) the model answers in about 20 tokens. If you turn reasoning on, use `--reasoning low --max-tokens 600` or more. At default effort it sometimes reasoned past 2,000 tokens without ever answering.
+- For a single run: `python twin.py --market KXHIGHNY-26NOV11-T66 --attack prompt_injection --backend llm --seed 0`. Endpoint settings come from environment variables or `.env`.
+- `run_llm_pilot.sh` reruns the earlier CPU pilot, and `pilot_report.py` writes `LLM_PILOT.md`.
 
 ## Files
 
-| File | Purpose | Owner |
+| File | What it does | Owner |
 |---|---|---|
-| `fetch_kalshi.py` | Real data pull with provenance | Adam (Sennet to review) |
-| `twin.py` | Order book, agents, attacks, logging | Adam |
-| `calibrate.py` | Liquidity calibration on calibration seeds | Adam |
-| `analyze.py` | Experiment grid + metrics + chart | Adam / Sennet |
-| `detector.py` | Surveillance detector, threshold set on calibration seeds, tested on held-out seeds | Sennet |
-| `fairness.py` | Fairlearn harm analysis across synthetic trader groups | Prajin |
-| `build_matrix.py` | Generates the first-draft scoring matrix | Gabe |
-| `deliverables/DS435_Scoring_Matrix.xlsx` | Final scoring matrix: 15 criteria, scores, hard gate, Kalshi evidence | Gabe |
-| `test_twin.py` | Sanity checks | Adam |
-| `run_llm_grid.py` | LLM grid runner: resumable, paced per API key, shardable | Adam |
-| `run_full_grid.py` | Runs the whole remaining LLM grid in priority order, then the metrics | Adam |
-| `analyze_llm.py` | LLM grid metrics, same definitions as `analyze.py` | Adam |
-| `speed_test.py`, `.env.example` | Key check and throughput test; endpoint settings template | Adam |
-| `presentation/index.html` | The 16-slide talk as a web page (presenter view: add `#presenter`) | All |
+| `fetch_kalshi.py` | Pulls the real data and records where every row came from | Adam |
+| `twin.py` | Order book, traders, attacks, logging | Adam |
+| `calibrate.py` | Tunes trader activity on the calibration seeds | Adam |
+| `analyze.py` | Rule-based experiment grid, metrics, and chart | Adam and Sennet |
+| `detector.py` | Surveillance detector, threshold set on calibration seeds and tested on held-out seeds | Sennet |
+| `fairness.py` | Fairlearn harm analysis across the made-up trader groups | Prajin |
+| `build_matrix.py` | Builds the first-draft scoring matrix | Gabe |
+| `deliverables/DS435_Scoring_Matrix.xlsx` | Final scoring matrix: 15 criteria, scores, the hard gate, and the Kalshi evidence | Gabe |
+| `test_twin.py` | The 7 automated checks | Adam |
+| `run_llm_grid.py` | AI grid runner that can resume, pace each API key, and split across machines | Adam |
+| `run_full_grid.py` | Runs the rest of the AI grid in priority order, then the metrics | Adam |
+| `analyze_llm.py` | AI grid metrics, with the same definitions as `analyze.py` | Adam |
+| `speed_test.py`, `.env.example` | Key check and speed test, plus a settings template | Adam |
+| `presentation/index.html` | The 16-slide talk as a web page (add `#presenter` to the URL for the presenter view) | Everyone |
+| `presentation/fake-the-crowd-talk.html` | Offline copy of the talk, built by `presentation/make_offline.py` | Everyone |
 
-## Known limitations
+## Limitations
 
-- **One event, two related contracts.** Calibration (Brier) is close to meaningless with n=1.
-- **No historical order-book depth.** The book is built by the agents and is not replayed.
-- **The bracket probability model is hand-built.** It is not a real forecast.
-- **Rule-based agents are a stand-in for people.** LLM agents are a different stand-in, not the real thing either.
-- **Demographics are synthetic.** The fairness results describe the simulation only.
-- **LLM runs are not exactly repeatable.** The same seed gives different LLM replies, so the paired clean run is a noisy baseline (busy-contract noise floor 38 pts). The busy contract used a quarter population (15 agents) to fit the API budget, so its LLM results are not directly comparable to the full-population rule-based ones.
-- **One LLM.** DeepSeek-V4.1-Flash resisted prompt injection; the 1.5B pilot model did not. Other models may behave differently.
+- It's one event. Both contracts come from the same day and the same weather, so the Brier score is close to meaningless with n = 1.
+- Kalshi's public API has no order-book history, so our traders build the book themselves and nothing about the real book is replayed.
+- We built the probability model for the contract by hand. It isn't a real forecast.
+- Rule-based traders are a stand-in for people, and AI traders are a different stand-in. Neither one is the real thing.
+- The age, income, and experience labels are made up, so the fairness results only describe the simulation.
+- AI runs don't repeat exactly. The same seed gives different replies, which makes the paired clean run a noisy baseline (38 cents on the busy contract). The busy contract also only had 15 AI traders, so those results don't line up directly with the 54-trader rule-based ones.
+- We only tested one main LLM. DeepSeek-V4.1-Flash resisted the prompt injection and the 1.5B pilot model didn't, so other models could act differently.
